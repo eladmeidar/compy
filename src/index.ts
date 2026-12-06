@@ -6,6 +6,7 @@ import { ProcessHidBridge } from "./hid-bridge";
 import { startServer } from "./server";
 import { installLaunchAgent, uninstallLaunchAgent } from "./service";
 import { MacOsSoundPlayer } from "./sound";
+import { TemplateStore } from "./templates";
 
 const PROJECT_ROOT = resolve(dirname(import.meta.dir));
 
@@ -64,11 +65,13 @@ function main() {
   const port = Number(process.env.COMPY_PORT || process.env.PORT || 4111);
   const host = process.env.COMPY_HOST || "127.0.0.1";
   const configPath = join(PROJECT_ROOT, "data", "config.json");
+  const templatesDir = join(PROJECT_ROOT, "templates");
   const soundsDir = join(PROJECT_ROOT, "sounds");
   const webDir = join(PROJECT_ROOT, "web");
 
   const binaryPath = ensureNativeBinary();
   const configStore = new ConfigStore(configPath);
+  const templateStore = new TemplateStore(templatesDir);
   const cfg = configStore.get();
   const soundPlayer = new MacOsSoundPlayer(soundsDir);
   const bridge = new ProcessHidBridge(binaryPath, cfg.device.vendorId, cfg.device.productId);
@@ -81,6 +84,7 @@ function main() {
     webDir,
     nativeBinaryPath: binaryPath,
     configStore,
+    templateStore,
     engine,
     soundPlayer,
   });

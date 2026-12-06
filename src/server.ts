@@ -4,12 +4,14 @@ import type { ServerWebSocket } from "bun";
 import type { ConfigStore } from "./config";
 import type { CompyEngine } from "./engine";
 import type { SoundPlayer } from "./sound";
+import { applyTemplateToConfig, type TemplateStore } from "./templates";
 import type {
   Action,
   ButtonDefinition,
   Mapping,
   PermissionEnvironment,
   SoundConfig,
+  TemplateApplyOptions,
   WsServerMessage,
 } from "./types";
 
@@ -19,6 +21,7 @@ interface ServerOptions {
   webDir: string;
   nativeBinaryPath: string;
   configStore: ConfigStore;
+  templateStore: TemplateStore;
   engine: CompyEngine;
   soundPlayer: SoundPlayer;
 }
@@ -71,8 +74,16 @@ async function readJson<T>(req: Request): Promise<T> {
 }
 
 export function startServer(options: ServerOptions) {
-  const { port, host = "127.0.0.1", webDir, nativeBinaryPath, configStore, engine, soundPlayer } =
-    options;
+  const {
+    port,
+    host = "127.0.0.1",
+    webDir,
+    nativeBinaryPath,
+    configStore,
+    templateStore,
+    engine,
+    soundPlayer,
+  } = options;
   const permEnv = detectPermissionEnvironment(nativeBinaryPath);
   const sockets = new Set<ServerWebSocket<unknown>>();
 
@@ -103,7 +114,15 @@ export function startServer(options: ServerOptions) {
 
       if (pathname.startsWith("/api/")) {
         try {
-          return await handleApi(req, pathname, configStore, engine, soundPlayer, permEnv);
+          return await handleApi(
+            req,
+            pathname,
+            configStore,
+            templateStore,
+            engine,
+            soundPlayer,
+            permEnv,
+          );
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
           return jsonResponse({ error: message }, 400);
@@ -168,6 +187,7 @@ async function handleApi(
   req: Request,
   pathname: string,
   configStore: ConfigStore,
+  templateStore: TemplateStore,
   engine: CompyEngine,
   soundPlayer: SoundPlayer,
   permEnv: PermissionEnvironment,
@@ -322,6 +342,64 @@ async function handleApi(
       configStore.deleteLayer(layerId);
       engine.broadcastConfig();
       return jsonResponse({ config: configStore.get() });
+    }
+  }
+
+  // /api/templates
+  if (pathname === "/api/templates" && method === "GET") {
+    return jsonResponse({ templates: templateStore.listSummaries() });
+  }
+
+  if (pathname === "/api/templates" && method === "POST") {
+    const body = await readJson<{
+      name: string;
+      description?: string;
+      tags?: string[];
+      includeButtons?: boolean;
+    }>(req);
+    if (!body.name || !body.name.trim()) {
+      return jsonResponse({ error: "Template name is required" }, 400);
+    }
+    const template = templateStore.saveFromConfig(configStore.get(), body);
+    return jsonResponse({ template, templates: templateStore.listSummaries() }, 201);
+  }
+
+  const tplApplyMatch = pathname.match(/^\/api\/templates\/([^/]+)\/apply$/);
+  if (tplApplyMatch && method === "POST") {
+    const id = decodeURIComponent(tplApplyMatch[1]!);
+    const tpl = templateStore.get(id);
+    if (!tpl) {
+      return jsonResponse({ error: `Template not found: ${id}` }, 404);
+    }
+    const body = await readJson<Partial<TemplateApplyOptions>>(req);
+    const result = applyTemplateToConfig(configStore.get(), tpl, {
+      mode: body.mode === "replace" ? "replace" : "merge",
+      organizeButtons: Boolean(body.organizeButtons),
+      applySounds: body.applySounds !== false,
+    });
+    const config = configStore.replaceAll(result.config);
+    engine.broadcastConfig();
+    return jsonResponse({
+      config,
+      addedMappings: result.addedMappings,
+      keptMappings: result.keptMappings,
+      updatedButtons: result.updatedButtons,
+    });
+  }
+
+  const tplMatch = pathname.match(/^\/api\/templates\/([^/]+)$/);
+  if (tplMatch) {
+    const id = decodeURIComponent(tplMatch[1]!);
+    if (method === "GET") {
+      const template = templateStore.get(id);
+      if (!template) {
+        return jsonResponse({ error: `Template not found: ${id}` }, 404);
+      }
+      return jsonResponse({ template });
+    }
+    if (method === "DELETE") {
+      templateStore.delete(id);
+      return jsonResponse({ templates: templateStore.listSummaries() });
     }
   }
 

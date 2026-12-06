@@ -41,6 +41,10 @@
       </div>
 
       <div class="topbar-right">
+        <button type="button" class="btn btn-secondary btn-tpl-nav" id="btn-templates-open" title="Browse, load, or save key mapping templates">
+          Templates
+        </button>
+
         <button type="button" class="btn btn-perm-nav" id="btn-perm-walkthrough" title="Open macOS Permissions Setup Walkthrough">
           <span class="perm-nav-dot" id="perm-nav-dot"></span>
           <span id="btn-perm-nav-label">Permissions</span>
@@ -442,6 +446,65 @@
           <button type="submit" class="btn btn-sm btn-primary" id="btn-layer-modal-submit">Create Layer</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Templates Browser & Saver Modal -->
+  <div class="modal-backdrop hidden" id="tpl-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="tpl-modal-title">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header">
+        <div class="pw-header-title">
+          <h3 id="tpl-modal-title">Key Mapping Templates</h3>
+          <span class="tpl-count-pill" id="tpl-count-pill">0 templates</span>
+        </div>
+        <button type="button" class="modal-close" id="btn-tpl-modal-close" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="modal-body pw-body">
+        <!-- Save current config as a template -->
+        <form class="tpl-save-card" id="tpl-save-form" autocomplete="off">
+          <div class="tpl-save-title">Save Current Setup as Template</div>
+          <div class="tpl-save-row">
+            <input type="text" id="tpl-save-name" placeholder="Template name (e.g. My Daily Setup)" required />
+            <input type="text" id="tpl-save-desc" placeholder="Short description (optional)" />
+            <button type="submit" class="btn btn-sm btn-primary" id="btn-tpl-save">Save</button>
+          </div>
+        </form>
+
+        <!-- Apply behavior options -->
+        <div class="tpl-options-card">
+          <div class="tpl-options-row">
+            <span class="tpl-opt-label">When loading a template:</span>
+            <div class="segmented-control" id="tpl-mode-group">
+              <button type="button" class="seg-btn active" data-mode="merge" title="Keep all your existing button mappings and only fill unmapped keys">
+                Keep My Mappings (Merge)
+              </button>
+              <button type="button" class="seg-btn" data-mode="replace" title="Replace all layer mappings with the template">
+                Replace All Mappings
+              </button>
+            </div>
+          </div>
+          <div class="tpl-checks-row">
+            <label class="checkbox-label">
+              <input type="checkbox" id="tpl-opt-organize" checked />
+              <span>Organize button groups, colors &amp; roller type</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="tpl-opt-sounds" checked />
+              <span>Include sound effects</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Template list -->
+        <div class="tpl-list" id="tpl-list">
+          <div class="activity-empty">Loading templates...</div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm btn-ghost" id="btn-tpl-modal-done">Close</button>
+      </div>
     </div>
   </div>
 

@@ -1,0 +1,78 @@
+{
+  "id": "elad-original-backup",
+  "name": "Elad's Original Snapshot",
+  "description": "Exact snapshot of your 23 recorded COMFY-5 keys and your initial 6 mappings (hand, sun, moon, cloud, piano, drum).",
+  "builtin": false,
+  "tags": ["backup", "starter", "comfy-5"],
+  "createdAt": "2026-12-06T13:30:00.000Z",
+  "buttons": {
+    "u0x0c": { "label": "hand", "type": "button", "group": "special", "color": "#f97316", "cooldownMs": 0 },
+    "u0x1d": { "label": "roller", "type": "roller", "group": "roller", "color": "#06b6d4", "cooldownMs": 250 },
+    "u0x12": { "label": "sun", "type": "button", "group": "special", "color": "#facc15", "cooldownMs": 0 },
+    "u0x0f": { "label": "moon", "type": "button", "group": "special", "color": "#3b82f6", "cooldownMs": 0 },
+    "u0x16": { "label": "cloud", "type": "button", "group": "special", "color": "#06b6d4", "cooldownMs": 0 },
+    "u0x08": { "label": "piano", "type": "button", "group": "piano", "color": "#a855f7", "cooldownMs": 0 },
+    "u0x15": { "label": "flute", "type": "button", "group": "piano", "color": "#22c55e", "cooldownMs": 0 },
+    "u0x1c": { "label": "horn", "type": "button", "group": "piano", "color": "#3b82f6", "cooldownMs": 0 },
+    "u0x18": { "label": "drum", "type": "button", "group": "piano", "color": "#f97316", "cooldownMs": 0 },
+    "u0x17": { "label": "long-bottom", "type": "button", "group": "special", "color": "#22c55e", "cooldownMs": 0 },
+    "u0x0e": { "label": "red", "type": "button", "group": "colors", "color": "#ef4444", "cooldownMs": 0 },
+    "u0x11": { "label": "yellow", "type": "button", "group": "colors", "color": "#facc15", "cooldownMs": 0 },
+    "u0x05": { "label": "blue", "type": "button", "group": "colors", "color": "#3b82f6", "cooldownMs": 0 },
+    "u0x19": { "label": "green", "type": "button", "group": "colors", "color": "#22c55e", "cooldownMs": 0 },
+    "u0x06": { "label": "orange", "type": "button", "group": "colors", "color": "#f97316", "cooldownMs": 0 },
+    "u0x1b": { "label": "purple", "type": "button", "group": "colors", "color": "#a855f7", "cooldownMs": 0 },
+    "u0x0d": { "label": "g1", "type": "button", "group": "characters", "color": "#ef4444", "cooldownMs": 0 },
+    "u0x0b": { "label": "g2", "type": "button", "group": "characters", "color": "#facc15", "cooldownMs": 0 },
+    "u0x0a": { "label": "g3", "type": "button", "group": "characters", "color": "#3b82f6", "cooldownMs": 0 },
+    "u0x09": { "label": "g4", "type": "button", "group": "characters", "color": "#22c55e", "cooldownMs": 0 },
+    "u0x07": { "label": "g5", "type": "button", "group": "characters", "color": "#f97316", "cooldownMs": 0 },
+    "u0x04": { "label": "phone up", "type": "button", "group": "phone", "color": "#a855f7", "cooldownMs": 0 },
+    "u0x1a": { "label": "phone down", "type": "button", "group": "phone", "color": "#ec4899", "cooldownMs": 0 }
+  },
+  "layers": {
+    "global": {
+      "name": "Global",
+      "bundleId": null,
+      "color": "#64748b",
+      "mappings": {
+        "u0x08": {
+          "label": "Focus Devin",
+          "action": { "type": "focus_app", "bundleId": "com.exafunction.windsurf", "pinLayerId": null },
+          "sound": null,
+          "onRelease": null
+        },
+        "u0x18": {
+          "label": "Focus Grok Bot",
+          "action": { "type": "focus_app", "bundleId": "com.anysphere.sand", "pinLayerId": null },
+          "sound": null,
+          "onRelease": null
+        },
+        "u0x16": {
+          "label": "Fix It",
+          "action": { "type": "prompt", "text": "fix it.", "pressEnter": true },
+          "sound": null,
+          "onRelease": null
+        },
+        "u0x12": {
+          "label": "Approve",
+          "action": { "type": "hotkey", "key": "enter", "modifiers": ["cmd"] },
+          "sound": null,
+          "onRelease": null
+        },
+        "u0x0f": {
+          "label": "Stop",
+          "action": { "type": "hotkey", "key": "esc", "modifiers": [] },
+          "sound": null,
+          "onRelease": null
+        },
+        "u0x0c": {
+          "label": "Open Tickets",
+          "action": { "type": "prompt", "text": "what are my open tickets?", "pressEnter": true },
+          "sound": null,
+          "onRelease": null
+        }
+      }
+    }
+  }
+}

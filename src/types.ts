@@ -232,3 +232,58 @@ export type WsServerMessage =
   | { type: "config"; config: CompyConfig }
   | { type: "hid_event"; event: ParsedHidEvent; button: ButtonDefinition | null; recordMode: boolean }
   | { type: "activity"; entry: ActivityEntry };
+
+export type TemplateApplyMode = "merge" | "replace";
+
+export interface TemplateButtonHint {
+  label?: string;
+  type?: ButtonType;
+  group?: ButtonGroup;
+  color?: string;
+  cooldownMs?: number;
+  rollerGroup?: string;
+}
+
+export interface CompyTemplate {
+  id: string;
+  name: string;
+  description: string;
+  builtin: boolean;
+  tags: string[];
+  createdAt: string;
+  buttons?: Record<string, TemplateButtonHint>;
+  layers: Record<
+    string,
+    {
+      name?: string;
+      bundleId?: string | null;
+      color?: string;
+      mappings: Record<string, Mapping>;
+    }
+  >;
+}
+
+export interface TemplateSummary {
+  id: string;
+  name: string;
+  description: string;
+  builtin: boolean;
+  tags: string[];
+  createdAt: string;
+  buttonCount: number;
+  mappingCount: number;
+  layerIds: string[];
+  preview: Array<{
+    layerId: string;
+    keyId: string;
+    buttonLabel: string;
+    mappingLabel: string;
+    sound?: string;
+  }>;
+}
+
+export interface TemplateApplyOptions {
+  mode: TemplateApplyMode;
+  organizeButtons?: boolean;
+  applySounds?: boolean;
+}

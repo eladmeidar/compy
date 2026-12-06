@@ -821,6 +821,101 @@
   }
 
   // =========================================================================
+  // Templates Browser & Saver Modal
+  // =========================================================================
+
+  let templatesCache = [];
+  let templateApplyMode = "merge";
+
+  async function loadTemplates() {
+    try {
+      const res = await apiRequest("GET", "/api/templates");
+      templatesCache = (res && res.templates) || [];
+      renderTemplatesList();
+    } catch (err) {
+      showToast(`Failed to load templates: ${err.message}`, "error");
+    }
+  }
+
+  function renderTemplatesList() {
+    const listEl = document.getElementById("tpl-list");
+    const pillEl = document.getElementById("tpl-count-pill");
+    if (pillEl) {
+      pillEl.textContent = `${templatesCache.length} template${templatesCache.length === 1 ? "" : "s"}`;
+    }
+    if (!listEl) return;
+
+    if (templatesCache.length === 0) {
+      listEl.innerHTML = `<div class="activity-empty">No templates saved yet. Save your current setup above!</div>`;
+      return;
+    }
+
+    listEl.innerHTML = templatesCache
+      .map((tpl) => {
+        const badge = tpl.builtin
+          ? `<span class="tpl-badge builtin">Built-in</span>`
+          : `<span class="tpl-badge saved">Saved</span>`;
+        const tags = (tpl.tags || [])
+          .map((t) => `<span class="tpl-tag">${esc(t)}</span>`)
+          .join("");
+        const deleteBtn = tpl.builtin
+          ? ""
+          : `<button type="button" class="btn btn-xs btn-danger-ghost" data-tpl-delete="${esc(tpl.id)}">Delete</button>`;
+        const previewItems = (tpl.preview || [])
+          .map((p) => {
+            const layerBadge =
+              p.layerId && p.layerId !== "global"
+                ? `<span class="tpl-prev-layer">${esc(p.layerId)}</span>`
+                : "";
+            return `
+              <div class="tpl-prev-item">
+                <span class="tpl-prev-key">${esc(p.buttonLabel)}</span>
+                ${layerBadge}
+                <span class="tpl-prev-lbl">${esc(p.mappingLabel)}</span>
+              </div>`;
+          })
+          .join("");
+
+        return `
+          <div class="tpl-card">
+            <div class="tpl-card-head">
+              <div>
+                <div class="tpl-card-title-row">
+                  <span class="tpl-card-name">${esc(tpl.name)}</span>
+                  ${badge}
+                </div>
+              </div>
+              <div class="tpl-card-actions">
+                ${deleteBtn}
+                <button type="button" class="btn btn-xs btn-primary" data-tpl-apply="${esc(tpl.id)}">
+                  ${templateApplyMode === "merge" ? "Load (Keep Mine)" : "Replace With Template"}
+                </button>
+              </div>
+            </div>
+            <p class="tpl-card-desc">${esc(tpl.description)}</p>
+            <div class="tpl-card-meta">
+              <span>${tpl.mappingCount} mappings across ${(tpl.layerIds || []).length} layer(s)</span>
+              ${tags}
+            </div>
+            <details class="tpl-preview-details">
+              <summary>Preview all ${tpl.mappingCount} key mappings</summary>
+              <div class="tpl-preview-grid">${previewItems}</div>
+            </details>
+          </div>`;
+      })
+      .join("");
+  }
+
+  function openTemplatesModal() {
+    document.getElementById("tpl-modal-backdrop").classList.remove("hidden");
+    loadTemplates();
+  }
+
+  function closeTemplatesModal() {
+    document.getElementById("tpl-modal-backdrop").classList.add("hidden");
+  }
+
+  // =========================================================================
   // Record Mode Panel
   // =========================================================================
 
@@ -852,8 +947,8 @@
       selectRecordTarget(event.keyId, event.rawHex || "", event.kind, existing);
     } else if (store.recCapture && store.recCapture.keyId === event.keyId) {
       // Update kind indicator (e.g. showing RELEASE when user lets go of switch/phone)
+      // Preserve the non-zero press rawHex instead of overwriting with the all-zero release report
       store.recCapture.kind = event.kind;
-      if (event.rawHex) store.recCapture.rawHex = event.rawHex;
       const kindBadge = document.getElementById("rec-kind-badge");
       kindBadge.textContent = event.kind.toUpperCase();
       kindBadge.className = `captured-kind-badge kind-${event.kind}`;
@@ -2446,6 +2541,101 @@
     renderPresetsBar();
 
     // Topbar toggles
+    document.getElementById("btn-templates-open").addEventListener("click", () => openTemplatesModal());
+    document.getElementById("btn-tpl-modal-close").addEventListener("click", closeTemplatesModal);
+    document.getElementById("btn-tpl-modal-done").addEventListener("click", closeTemplatesModal);
+    document.getElementById("tpl-modal-backdrop").addEventListener("click", (e) => {
+      if (e.target.id === "tpl-modal-backdrop") closeTemplatesModal();
+    });
+    document.getElementById("tpl-mode-group").addEventListener("click", (e) => {
+      const btn = e.target.closest(".seg-btn");
+      if (!btn) return;
+      templateApplyMode = btn.dataset.mode === "replace" ? "replace" : "merge";
+      for (const b of document.querySelectorAll("#tpl-mode-group .seg-btn")) {
+        b.classList.toggle("active", b.dataset.mode === templateApplyMode);
+      }
+      renderTemplatesList();
+    });
+    document.getElementById("tpl-save-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const nameInput = document.getElementById("tpl-save-name");
+      const descInput = document.getElementById("tpl-save-desc");
+      const name = nameInput.value.trim();
+      if (!name) return;
+      try {
+        const res = await apiRequest("POST", "/api/templates", {
+          name,
+          description: descInput.value.trim(),
+          includeButtons: true,
+        });
+        if (res && res.templates) {
+          templatesCache = res.templates;
+          renderTemplatesList();
+        }
+        nameInput.value = "";
+        descInput.value = "";
+        showToast(`Saved template "${name}"`, "success");
+      } catch (err) {
+        showToast(`Failed to save template: ${err.message}`, "error");
+      }
+    });
+    document.getElementById("tpl-list").addEventListener("click", async (e) => {
+      const applyBtn = e.target.closest("[data-tpl-apply]");
+      if (applyBtn) {
+        const id = applyBtn.dataset.tplApply;
+        const tpl = templatesCache.find((t) => t.id === id);
+        if (
+          templateApplyMode === "replace" &&
+          !confirm(
+            `Replace ALL existing mappings with "${tpl ? tpl.name : id}"? (Your recorded physical keys stay intact.)`
+          )
+        ) {
+          return;
+        }
+        applyBtn.disabled = true;
+        try {
+          const organizeButtons = document.getElementById("tpl-opt-organize").checked;
+          const applySounds = document.getElementById("tpl-opt-sounds").checked;
+          const res = await apiRequest(
+            "POST",
+            `/api/templates/${encodeURIComponent(id)}/apply`,
+            { mode: templateApplyMode, organizeButtons, applySounds }
+          );
+          if (res && res.config) {
+            store.mappingDirty = false;
+            applyConfig(res.config);
+          }
+          const msg =
+            templateApplyMode === "merge"
+              ? `Loaded "${tpl ? tpl.name : id}": added ${res.addedMappings} mappings, kept ${res.keptMappings} of yours.`
+              : `Replaced mappings with "${tpl ? tpl.name : id}" (${res.addedMappings} mappings).`;
+          showToast(msg, "success");
+          closeTemplatesModal();
+        } catch (err) {
+          showToast(`Failed to apply template: ${err.message}`, "error");
+          applyBtn.disabled = false;
+        }
+        return;
+      }
+
+      const delBtn = e.target.closest("[data-tpl-delete]");
+      if (delBtn) {
+        const id = delBtn.dataset.tplDelete;
+        const tpl = templatesCache.find((t) => t.id === id);
+        if (!confirm(`Delete saved template "${tpl ? tpl.name : id}"?`)) return;
+        try {
+          const res = await apiRequest("DELETE", `/api/templates/${encodeURIComponent(id)}`);
+          if (res && res.templates) {
+            templatesCache = res.templates;
+            renderTemplatesList();
+          }
+          showToast("Deleted template", "info");
+        } catch (err) {
+          showToast(`Delete failed: ${err.message}`, "error");
+        }
+      }
+    });
+
     document.getElementById("btn-perm-walkthrough").addEventListener("click", () => openPermissionsModal());
     document.getElementById("btn-banner-walkthrough").addEventListener("click", () => openPermissionsModal());
     document.getElementById("btn-perm-modal-close").addEventListener("click", closePermissionsModal);
@@ -2921,6 +3111,11 @@
     // Escape key closes modals
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
+        const tplModal = document.getElementById("tpl-modal-backdrop");
+        if (tplModal && !tplModal.classList.contains("hidden")) {
+          closeTemplatesModal();
+          return;
+        }
         const permModal = document.getElementById("perm-modal-backdrop");
         if (permModal && !permModal.classList.contains("hidden")) {
           closePermissionsModal();

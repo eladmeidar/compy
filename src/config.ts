@@ -129,6 +129,12 @@ export class ConfigStore {
     return structuredClone(this.config);
   }
 
+  replaceAll(next: CompyConfig): CompyConfig {
+    this.config = normalizeConfig(structuredClone(next));
+    this.save();
+    return this.get();
+  }
+
   save(): void {
     this.writeAtomic(this.config);
   }
