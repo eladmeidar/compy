@@ -1,34 +1,34 @@
 {
   "id": "agent-dev-lifecycle",
   "name": "Agentic Dev Lifecycle (Plan → PR → Merge)",
-  "description": "End-to-end AI coding workflow across all 23 COMFY-5 keys. Keeps your 6 core keys (hand, sun, moon, cloud, piano, drum) and maps the 6 color buttons to Plan → Implement → Test → Review → PR → Merge, instruments to app switching, roller to layer cycling, g1–g5 to dev power moves, and phone to check-in/wrap-up.",
+  "description": "Mapped to the exact physical zones of your COMFY-5: Bottom rainbow bar (left → right) runs 1. Plan → 2. Build → 3. Test → 4. Review → 5. Open PR → 6. Merge; Center wheel switches apps + Proceed; Right weather ovals are Approve/Stop/Fix It; Left phone + g1–g5 handle sessions, git & PR comments; Top roller cycles AI apps + Hand checks tickets.",
   "builtin": true,
   "tags": ["workflow", "plan-to-merge", "pr", "recommended", "comfy-5"],
   "createdAt": "2026-12-06T13:35:00.000Z",
   "buttons": {
-    "u0x1b": { "label": "purple", "type": "button", "group": "colors", "color": "#a855f7", "cooldownMs": 0 },
-    "u0x05": { "label": "blue", "type": "button", "group": "colors", "color": "#3b82f6", "cooldownMs": 0 },
-    "u0x11": { "label": "yellow", "type": "button", "group": "colors", "color": "#facc15", "cooldownMs": 0 },
+    "u0x1b": { "label": "purple", "type": "button", "group": "colors", "color": "#8b5cf6", "cooldownMs": 0 },
     "u0x06": { "label": "orange", "type": "button", "group": "colors", "color": "#f97316", "cooldownMs": 0 },
-    "u0x0e": { "label": "red", "type": "button", "group": "colors", "color": "#ef4444", "cooldownMs": 0 },
-    "u0x19": { "label": "green", "type": "button", "group": "colors", "color": "#22c55e", "cooldownMs": 0 },
-    "u0x08": { "label": "piano", "type": "button", "group": "piano", "color": "#a855f7", "cooldownMs": 0 },
-    "u0x15": { "label": "flute", "type": "button", "group": "piano", "color": "#22c55e", "cooldownMs": 0 },
+    "u0x19": { "label": "green", "type": "button", "group": "colors", "color": "#16a34a", "cooldownMs": 0 },
+    "u0x05": { "label": "blue", "type": "button", "group": "colors", "color": "#2563eb", "cooldownMs": 0 },
+    "u0x11": { "label": "yellow", "type": "button", "group": "colors", "color": "#eab308", "cooldownMs": 0 },
+    "u0x0e": { "label": "red", "type": "button", "group": "colors", "color": "#dc2626", "cooldownMs": 0 },
+    "u0x08": { "label": "piano", "type": "button", "group": "piano", "color": "#f59e0b", "cooldownMs": 0 },
+    "u0x1c": { "label": "horn", "type": "button", "group": "piano", "color": "#f59e0b", "cooldownMs": 0 },
     "u0x18": { "label": "drum", "type": "button", "group": "piano", "color": "#f97316", "cooldownMs": 0 },
-    "u0x1c": { "label": "horn", "type": "button", "group": "piano", "color": "#3b82f6", "cooldownMs": 0 },
-    "u0x1d": { "label": "roller", "type": "roller", "group": "roller", "color": "#06b6d4", "cooldownMs": 250 },
+    "u0x15": { "label": "flute", "type": "button", "group": "piano", "color": "#f59e0b", "cooldownMs": 0 },
+    "u0x17": { "label": "long-bottom", "type": "button", "group": "piano", "color": "#ea580c", "cooldownMs": 0 },
+    "u0x1d": { "label": "roller", "type": "roller", "group": "roller", "color": "#dc2626", "cooldownMs": 250 },
     "u0x0c": { "label": "hand", "type": "button", "group": "special", "color": "#f97316", "cooldownMs": 0 },
-    "u0x12": { "label": "sun", "type": "button", "group": "special", "color": "#facc15", "cooldownMs": 0 },
-    "u0x0f": { "label": "moon", "type": "button", "group": "special", "color": "#3b82f6", "cooldownMs": 0 },
-    "u0x16": { "label": "cloud", "type": "button", "group": "special", "color": "#06b6d4", "cooldownMs": 0 },
-    "u0x17": { "label": "long-bottom", "type": "button", "group": "special", "color": "#22c55e", "cooldownMs": 0 },
-    "u0x0d": { "label": "g1", "type": "button", "group": "characters", "color": "#ef4444", "cooldownMs": 0 },
-    "u0x0b": { "label": "g2", "type": "button", "group": "characters", "color": "#facc15", "cooldownMs": 0 },
-    "u0x0a": { "label": "g3", "type": "button", "group": "characters", "color": "#3b82f6", "cooldownMs": 0 },
-    "u0x09": { "label": "g4", "type": "button", "group": "characters", "color": "#22c55e", "cooldownMs": 0 },
-    "u0x07": { "label": "g5", "type": "button", "group": "characters", "color": "#f97316", "cooldownMs": 0 },
-    "u0x04": { "label": "phone up", "type": "button", "group": "phone", "color": "#a855f7", "cooldownMs": 0 },
-    "u0x1a": { "label": "phone down", "type": "button", "group": "phone", "color": "#ec4899", "cooldownMs": 0 }
+    "u0x12": { "label": "sun", "type": "button", "group": "special", "color": "#eab308", "cooldownMs": 0 },
+    "u0x0f": { "label": "moon", "type": "button", "group": "special", "color": "#2563eb", "cooldownMs": 0 },
+    "u0x16": { "label": "cloud", "type": "button", "group": "special", "color": "#0ea5e9", "cooldownMs": 0 },
+    "u0x0d": { "label": "g1", "type": "button", "group": "characters", "color": "#14b8a6", "cooldownMs": 0 },
+    "u0x0b": { "label": "g2", "type": "button", "group": "characters", "color": "#14b8a6", "cooldownMs": 0 },
+    "u0x0a": { "label": "g3", "type": "button", "group": "characters", "color": "#14b8a6", "cooldownMs": 0 },
+    "u0x09": { "label": "g4", "type": "button", "group": "characters", "color": "#14b8a6", "cooldownMs": 0 },
+    "u0x07": { "label": "g5", "type": "button", "group": "characters", "color": "#14b8a6", "cooldownMs": 0 },
+    "u0x04": { "label": "phone up", "type": "button", "group": "phone", "color": "#2563eb", "cooldownMs": 0 },
+    "u0x1a": { "label": "phone down", "type": "button", "group": "phone", "color": "#0d9488", "cooldownMs": 0 }
   },
   "layers": {
     "global": {
@@ -36,10 +36,94 @@
       "bundleId": null,
       "color": "#64748b",
       "mappings": {
-        "u0x0c": {
-          "label": "Open Tickets",
-          "sound": { "source": "system", "value": "Ping", "volume": 0.7 },
-          "action": { "type": "prompt", "text": "what are my open tickets?", "pressEnter": true },
+        "u0x1b": {
+          "label": "1. Plan",
+          "sound": { "source": "system", "value": "Morse", "volume": 0.75 },
+          "action": {
+            "type": "prompt",
+            "text": "Before writing code, explore the relevant files, call out edge cases and trade-offs, and present a concise step-by-step implementation plan for approval.",
+            "pressEnter": true
+          },
+          "onRelease": null
+        },
+        "u0x06": {
+          "label": "2. Build",
+          "sound": { "source": "system", "value": "Pop", "volume": 0.75 },
+          "action": {
+            "type": "prompt",
+            "text": "Implement the approved plan cleanly in small, well-tested increments. Keep changes scoped, follow existing conventions, and run checks as you go.",
+            "pressEnter": true
+          },
+          "onRelease": null
+        },
+        "u0x19": {
+          "label": "3. Test",
+          "sound": { "source": "system", "value": "Ping", "volume": 0.75 },
+          "action": {
+            "type": "prompt",
+            "text": "Run the full test suite, typecheck, linter, and build. Fix any failures you find and summarize the exact verification results.",
+            "pressEnter": true
+          },
+          "onRelease": null
+        },
+        "u0x05": {
+          "label": "4. Review",
+          "sound": { "source": "system", "value": "Submarine", "volume": 0.75 },
+          "action": {
+            "type": "prompt",
+            "text": "Review git diff thoroughly like a senior engineer: check for bugs, edge cases, regressions, security issues, and unnecessary complexity. Fix any real issues and re-run tests.",
+            "pressEnter": true
+          },
+          "onRelease": null
+        },
+        "u0x11": {
+          "label": "5. Open PR",
+          "sound": { "source": "system", "value": "Hero", "volume": 0.8 },
+          "action": {
+            "type": "prompt",
+            "text": "Check git status and git diff, create a clean commit with a concise why-focused message, push the branch, and open a GitHub PR with a clear summary and test plan using gh.",
+            "pressEnter": true
+          },
+          "onRelease": null
+        },
+        "u0x0e": {
+          "label": "6. Merge PR",
+          "sound": { "source": "system", "value": "Glass", "volume": 0.85 },
+          "action": {
+            "type": "prompt",
+            "text": "Check the current PR's CI checks and review status with gh. If all checks are green and approved, squash-merge the PR cleanly and sync main; otherwise summarize exactly what is blocking merge.",
+            "pressEnter": true
+          },
+          "onRelease": null
+        },
+        "u0x08": {
+          "label": "Focus Devin",
+          "sound": { "source": "system", "value": "Pop", "volume": 0.65 },
+          "action": { "type": "focus_app", "bundleId": "com.exafunction.windsurf", "pinLayerId": null },
+          "onRelease": null
+        },
+        "u0x18": {
+          "label": "Focus Grok Bot",
+          "sound": { "source": "system", "value": "Bottle", "volume": 0.7 },
+          "action": { "type": "focus_app", "bundleId": "com.anysphere.sand", "pinLayerId": null },
+          "onRelease": null
+        },
+        "u0x15": {
+          "label": "Focus Cursor",
+          "sound": { "source": "system", "value": "Tink", "volume": 0.7 },
+          "action": { "type": "focus_app", "bundleId": "com.todesktop.230313mzl4w4u92", "pinLayerId": null },
+          "onRelease": null
+        },
+        "u0x1c": {
+          "label": "Focus Arc",
+          "sound": { "source": "system", "value": "Blow", "volume": 0.65 },
+          "action": { "type": "focus_app", "bundleId": "company.thebrowser.Browser", "pinLayerId": null },
+          "onRelease": null
+        },
+        "u0x17": {
+          "label": "Proceed / Go",
+          "sound": { "source": "system", "value": "Pop", "volume": 0.75 },
+          "action": { "type": "prompt", "text": "Looks good, proceed and run verification when done.", "pressEnter": true },
           "onRelease": null
         },
         "u0x12": {
@@ -60,100 +144,16 @@
           "action": { "type": "prompt", "text": "fix it.", "pressEnter": true },
           "onRelease": null
         },
-        "u0x17": {
-          "label": "Proceed / Go",
-          "sound": { "source": "system", "value": "Pop", "volume": 0.75 },
-          "action": { "type": "prompt", "text": "Looks good, proceed and run verification when done.", "pressEnter": true },
-          "onRelease": null
-        },
-        "u0x08": {
-          "label": "Focus Devin",
-          "sound": { "source": "system", "value": "Pop", "volume": 0.65 },
-          "action": { "type": "focus_app", "bundleId": "com.exafunction.windsurf", "pinLayerId": null },
-          "onRelease": null
-        },
-        "u0x15": {
-          "label": "Focus Cursor",
-          "sound": { "source": "system", "value": "Tink", "volume": 0.7 },
-          "action": { "type": "focus_app", "bundleId": "com.todesktop.230313mzl4w4u92", "pinLayerId": null },
-          "onRelease": null
-        },
-        "u0x18": {
-          "label": "Focus Grok Bot",
-          "sound": { "source": "system", "value": "Bottle", "volume": 0.7 },
-          "action": { "type": "focus_app", "bundleId": "com.anysphere.sand", "pinLayerId": null },
-          "onRelease": null
-        },
-        "u0x1c": {
-          "label": "Focus Browser (Arc)",
-          "sound": { "source": "system", "value": "Blow", "volume": 0.65 },
-          "action": { "type": "focus_app", "bundleId": "company.thebrowser.Browser", "pinLayerId": null },
+        "u0x0c": {
+          "label": "Open Tickets",
+          "sound": { "source": "system", "value": "Ping", "volume": 0.7 },
+          "action": { "type": "prompt", "text": "what are my open tickets?", "pressEnter": true },
           "onRelease": null
         },
         "u0x1d": {
-          "label": "Cycle AI Harnesses",
+          "label": "Cycle AI Apps",
           "sound": { "source": "system", "value": "Tink", "volume": 0.6 },
           "action": { "type": "switch_layer", "mode": "cycle", "cycleLayers": ["devin", "grokbot", "cursor"] },
-          "onRelease": null
-        },
-        "u0x1b": {
-          "label": "1. Plan & Spec",
-          "sound": { "source": "system", "value": "Morse", "volume": 0.75 },
-          "action": {
-            "type": "prompt",
-            "text": "Before writing code, explore the relevant files, call out edge cases and trade-offs, and present a concise step-by-step implementation plan for approval.",
-            "pressEnter": true
-          },
-          "onRelease": null
-        },
-        "u0x05": {
-          "label": "2. Implement Plan",
-          "sound": { "source": "system", "value": "Pop", "volume": 0.75 },
-          "action": {
-            "type": "prompt",
-            "text": "Implement the approved plan cleanly in small, well-tested increments. Keep changes scoped, follow existing conventions, and run checks as you go.",
-            "pressEnter": true
-          },
-          "onRelease": null
-        },
-        "u0x11": {
-          "label": "3. Test & Verify",
-          "sound": { "source": "system", "value": "Ping", "volume": 0.75 },
-          "action": {
-            "type": "prompt",
-            "text": "Run the full test suite, typecheck, linter, and build. Fix any failures you find and summarize the exact verification results.",
-            "pressEnter": true
-          },
-          "onRelease": null
-        },
-        "u0x06": {
-          "label": "4. Self-Review Diff",
-          "sound": { "source": "system", "value": "Submarine", "volume": 0.75 },
-          "action": {
-            "type": "prompt",
-            "text": "Review git diff thoroughly like a senior engineer: check for bugs, edge cases, regressions, security issues, and unnecessary complexity. Fix any real issues and re-run tests.",
-            "pressEnter": true
-          },
-          "onRelease": null
-        },
-        "u0x0e": {
-          "label": "5. Commit & Open PR",
-          "sound": { "source": "system", "value": "Hero", "volume": 0.8 },
-          "action": {
-            "type": "prompt",
-            "text": "Check git status and git diff, create a clean commit with a concise why-focused message, push the branch, and open a GitHub PR with a clear summary and test plan using gh.",
-            "pressEnter": true
-          },
-          "onRelease": null
-        },
-        "u0x19": {
-          "label": "6. Check CI & Merge PR",
-          "sound": { "source": "system", "value": "Glass", "volume": 0.85 },
-          "action": {
-            "type": "prompt",
-            "text": "Check the current PR's CI checks and review status with gh. If all checks are green and approved, squash-merge the PR cleanly and sync main; otherwise summarize exactly what is blocking merge.",
-            "pressEnter": true
-          },
           "onRelease": null
         },
         "u0x0d": {
@@ -163,7 +163,7 @@
           "onRelease": null
         },
         "u0x0b": {
-          "label": "Git Status & Next Step",
+          "label": "Git Status",
           "sound": { "source": "system", "value": "Pop", "volume": 0.65 },
           "action": {
             "type": "prompt",
@@ -173,7 +173,7 @@
           "onRelease": null
         },
         "u0x0a": {
-          "label": "Fix PR Comments",
+          "label": "PR Comments",
           "sound": { "source": "system", "value": "Funk", "volume": 0.75 },
           "action": {
             "type": "prompt",
@@ -183,7 +183,7 @@
           "onRelease": null
         },
         "u0x09": {
-          "label": "Root-Cause Debug",
+          "label": "Debug Bug",
           "sound": { "source": "system", "value": "Bottle", "volume": 0.75 },
           "action": {
             "type": "prompt",
@@ -193,7 +193,7 @@
           "onRelease": null
         },
         "u0x07": {
-          "label": "Simplify & Clean Up",
+          "label": "Simplify Diff",
           "sound": { "source": "system", "value": "Purr", "volume": 0.75 },
           "action": {
             "type": "prompt",
@@ -203,7 +203,7 @@
           "onRelease": null
         },
         "u0x04": {
-          "label": "Call Agent: Status",
+          "label": "Status Check",
           "sound": { "source": "system", "value": "Ping", "volume": 0.75 },
           "action": {
             "type": "prompt",
@@ -213,7 +213,7 @@
           "onRelease": null
         },
         "u0x1a": {
-          "label": "Hang Up: Commit & Wrap",
+          "label": "Wrap & Commit",
           "sound": { "source": "system", "value": "Purr", "volume": 0.75 },
           "action": {
             "type": "prompt",
@@ -243,7 +243,7 @@
       "color": "#10b981",
       "mappings": {
         "u0x0d": {
-          "label": "Cursor Agent Chat",
+          "label": "Cursor Chat",
           "sound": { "source": "system", "value": "Tink", "volume": 0.7 },
           "action": { "type": "hotkey", "key": "l", "modifiers": ["cmd"] },
           "onRelease": null

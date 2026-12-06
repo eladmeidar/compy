@@ -528,10 +528,9 @@
       if (tile.dataset.keyId === keyId) {
         tile.classList.remove("hid-flash");
         // Force reflow so rapid presses re-trigger animation
-        void tile.offsetWidth;
+        void tile.getBoundingClientRect();
         tile.classList.add("hid-flash");
-        setTimeout(() => tile.classList.remove("hid-flash"), 420);
-        break;
+        setTimeout(() => tile.classList.remove("hid-flash"), 440);
       }
     }
   }
@@ -1182,8 +1181,426 @@
   }
 
   // =========================================================================
-  // Render: Visual Button Pad
+  // Render: Visual Button Pad (COMFY-5 Hardware Silhouette + Grid View)
   // =========================================================================
+
+  let padViewMode = "hardware";
+
+  const COMFY5_STANDARD_KEYS = new Set([
+    "u0x04", "u0x1a", // phone up / down
+    "u0x0d", "u0x0b", "u0x0a", "u0x09", "u0x07", // g1-g5
+    "u0x1d", "u0x0c", // roller, hand
+    "u0x08", "u0x1c", "u0x18", "u0x15", "u0x17", // center wheel: piano, horn, drum, flute, long-bottom
+    "u0x12", "u0x0f", "u0x16", // sun, moon, cloud
+    "u0x1b", "u0x06", "u0x19", "u0x05", "u0x11", "u0x0e", // bottom rainbow L->R: purple, orange, green, blue, yellow, red
+  ]);
+
+  function polarToXY(cx, cy, r, deg) {
+    const rad = (deg * Math.PI) / 180;
+    return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
+  }
+
+  function annularWedgePath(cx, cy, rIn, rOut, startDeg, endDeg) {
+    const [x1, y1] = polarToXY(cx, cy, rOut, startDeg);
+    const [x2, y2] = polarToXY(cx, cy, rOut, endDeg);
+    const [x3, y3] = polarToXY(cx, cy, rIn, endDeg);
+    const [x4, y4] = polarToXY(cx, cy, rIn, startDeg);
+    const largeArc = Math.abs(endDeg - startDeg) > 180 ? 1 : 0;
+    return [
+      `M ${x1.toFixed(1)} ${y1.toFixed(1)}`,
+      `A ${rOut} ${rOut} 0 ${largeArc} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`,
+      `L ${x3.toFixed(1)} ${y3.toFixed(1)}`,
+      `A ${rIn} ${rIn} 0 ${largeArc} 0 ${x4.toFixed(1)} ${y4.toFixed(1)}`,
+      "Z",
+    ].join(" ");
+  }
+
+  function truncLabel(text, maxLen) {
+    if (!text) return "";
+    const clean = String(text).trim();
+    return clean.length > maxLen ? `${clean.slice(0, maxLen - 1)}\u2026` : clean;
+  }
+
+  function getButtonMappingInfo(keyId, selectedLayer, globalLayer) {
+    const btn = (store.config && store.config.buttons && store.config.buttons[keyId]) || null;
+    const directMap =
+      selectedLayer && selectedLayer.mappings ? selectedLayer.mappings[keyId] : null;
+    const inheritedMap =
+      !directMap && store.selectedLayerId !== "global" && globalLayer && globalLayer.mappings
+        ? globalLayer.mappings[keyId]
+        : null;
+    const effectiveMap = directMap || inheritedMap;
+    const hasSound = Boolean(
+      effectiveMap &&
+        ((effectiveMap.sound && effectiveMap.sound.value) ||
+          (effectiveMap.onRelease &&
+            effectiveMap.onRelease.sound &&
+            effectiveMap.onRelease.sound.value))
+    );
+    const shortAction = effectiveMap
+      ? effectiveMap.label || summarizeAction(effectiveMap.action)
+      : "Unmapped";
+    const fullTooltip = effectiveMap
+      ? `${btn ? btn.label : keyId} (${keyId})\n${directMap ? getLayerName(store.selectedLayerId) : "Global"}: ${shortAction}\n${summarizeAction(effectiveMap.action)}${hasSound ? ` \u266A ${effectiveMap.sound ? effectiveMap.sound.value : ""}` : ""}`
+      : `${btn ? btn.label : keyId} (${keyId}) — Unmapped (click to assign)`;
+
+    return {
+      btn,
+      isRecorded: Boolean(btn),
+      isSelected: keyId === store.selectedKeyId,
+      isOverride: Boolean(directMap && store.selectedLayerId !== "global"),
+      isMapped: Boolean(effectiveMap),
+      hasSound,
+      shortAction,
+      fullTooltip,
+    };
+  }
+
+  function renderComfyHardwareSvg(selectedLayer, globalLayer) {
+    const info = (keyId) => getButtonMappingInfo(keyId, selectedLayer, globalLayer);
+    const cls = (m) =>
+      `btn-tile comfy-key${m.isSelected ? " selected" : ""}${m.isOverride ? " is-override" : ""}${!m.isRecorded ? " is-unrecorded" : ""}`;
+
+    const labelPill = (cx, cy, text, bg, fg, maxW, fontSize = 11.5) => {
+      const display = truncLabel(text, Math.max(7, Math.floor(maxW / 6.7)));
+      const w = Math.min(maxW, Math.max(46, display.length * (fontSize * 0.62) + 14));
+      const h = fontSize + 9;
+      return `
+        <rect x="${(cx - w / 2).toFixed(1)}" y="${(cy - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${(h / 2).toFixed(1)}" fill="${bg}" />
+        <text x="${cx}" y="${(cy + fontSize * 0.34).toFixed(1)}" text-anchor="middle" fill="${fg}" font-size="${fontSize}" font-weight="700" font-family="system-ui, -apple-system, sans-serif">${esc(display)}</text>
+      `;
+    };
+
+    const soundMark = (x, y, m) =>
+      m.hasSound
+        ? `<circle cx="${x}" cy="${y}" r="8.5" fill="#111827" stroke="#facc15" stroke-width="1.5" /><text x="${x}" y="${y + 3.5}" text-anchor="middle" fill="#facc15" font-size="10.5" font-weight="700">&#9834;</text>`
+        : "";
+
+    // Gather info for every physical Comfy-5 key
+    const kPhoneUp = info("u0x04");
+    const kPhoneDown = info("u0x1a");
+    const kRoller = info("u0x1d");
+    const kHand = info("u0x0c");
+
+    const kPiano = info("u0x08");
+    const kHorn = info("u0x1c");
+    const kDrum = info("u0x18");
+    const kFlute = info("u0x15");
+    const kLongBot = info("u0x17");
+
+    const kSun = info("u0x12");
+    const kMoon = info("u0x0f");
+    const kCloud = info("u0x16");
+
+    // 5 round character keys along the left curve (top to bottom)
+    const charKeys = [
+      { keyId: "u0x0d", name: "g1", cx: 294, cy: 196, icon: "Snail" },
+      { keyId: "u0x0b", name: "g2", cx: 266, cy: 264, icon: "Bear" },
+      { keyId: "u0x0a", name: "g3", cx: 256, cy: 336, icon: "Dog" },
+      { keyId: "u0x09", name: "g4", cx: 268, cy: 408, icon: "Elephant" },
+      { keyId: "u0x07", name: "g5", cx: 298, cy: 474, icon: "Boy" },
+    ];
+
+    // 6 bottom rainbow color keys in exact Left -> Right physical order from photo
+    const rainbowKeys = [
+      { keyId: "u0x1b", name: "purple", x: 258, y: 554, rot: -10, fill: "#7c3aed", stroke: "#5b21b6", fg: "#ffffff" },
+      { keyId: "u0x06", name: "orange", x: 350, y: 538, rot: -3, fill: "#f97316", stroke: "#c2410c", fg: "#ffffff" },
+      { keyId: "u0x19", name: "green", x: 443, y: 538, rot: 4, fill: "#16a34a", stroke: "#15803d", fg: "#ffffff" },
+      { keyId: "u0x05", name: "blue", x: 536, y: 552, rot: 9, fill: "#2563eb", stroke: "#1d4ed8", fg: "#ffffff" },
+      { keyId: "u0x11", name: "yellow", x: 628, y: 568, rot: 6, fill: "#eab308", stroke: "#a16207", fg: "#111827" },
+      { keyId: "u0x0e", name: "red", x: 720, y: 576, rot: 2, fill: "#dc2626", stroke: "#991b1b", fg: "#ffffff" },
+    ];
+
+    // Center wheel geometry (slightly raised for clean clearance above rainbow strip)
+    const wCx = 534;
+    const wCy = 326;
+    const pPiano = annularWedgePath(wCx, wCy, 74, 162, -135, -45);
+    const pFlute = annularWedgePath(wCx, wCy, 74, 162, -37, 37);
+    const pLongBot = annularWedgePath(wCx, wCy, 74, 162, 45, 135);
+    const pHorn = annularWedgePath(wCx, wCy, 74, 162, 143, 217);
+
+    const charSvg = charKeys
+      .map((c) => {
+        const m = info(c.keyId);
+        const btnLabel = (m.btn && m.btn.label) || c.name;
+        return `
+          <g class="${cls(m)}" data-key-id="${esc(c.keyId)}" role="button" tabindex="0">
+            <title>${esc(m.fullTooltip)}</title>
+            <circle class="comfy-key-shape" cx="${c.cx}" cy="${c.cy}" r="28" fill="url(#charGrad)" stroke="#0f766e" stroke-width="3" />
+            <circle cx="${c.cx}" cy="${c.cy}" r="22" fill="#99f6e4" opacity="0.22" />
+            <text x="${c.cx}" y="${c.cy - 6}" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="800" font-family="ui-monospace, monospace">${esc(btnLabel)}</text>
+            ${labelPill(c.cx, c.cy + 10, m.shortAction, "rgba(15,23,42,0.88)", "#f8fafc", 90, 9.5)}
+            ${soundMark(c.cx + 21, c.cy - 20, m)}
+          </g>
+        `;
+      })
+      .join("");
+
+    const rainbowSvg = rainbowKeys
+      .map((rk, idx) => {
+        const m = info(rk.keyId);
+        const w = 84;
+        const h = 50;
+        const rx = rk.x + w / 2;
+        const ry = rk.y + h / 2;
+        return `
+          <g transform="rotate(${rk.rot} ${rx} ${ry})">
+            <g class="${cls(m)}" data-key-id="${esc(rk.keyId)}" role="button" tabindex="0">
+              <title>${esc(m.fullTooltip)}</title>
+              <rect class="comfy-key-shape" x="${rk.x}" y="${rk.y}" width="${w}" height="${h}" rx="9" fill="${rk.fill}" stroke="${rk.stroke}" stroke-width="2.5" />
+              <rect x="${rk.x + 4}" y="${rk.y + 3}" width="${w - 8}" height="10" rx="5" fill="#ffffff" opacity="0.22" />
+              <text x="${rx}" y="${rk.y + 17}" text-anchor="middle" fill="${rk.fg}" opacity="0.82" font-size="9.5" font-weight="700" font-family="ui-monospace, monospace">${idx + 1} · ${esc(rk.name.toUpperCase())}</text>
+              <text x="${rx}" y="${rk.y + 36}" text-anchor="middle" fill="${rk.fg}" font-size="11.5" font-weight="800" font-family="system-ui, -apple-system, sans-serif">${esc(truncLabel(m.shortAction, 11))}</text>
+              ${soundMark(rk.x + w - 6, rk.y + 6, m)}
+            </g>
+          </g>
+        `;
+      })
+      .join("");
+
+    return `
+      <div class="comfy-stage">
+        <div class="comfy-hardware-wrap">
+          <svg class="comfy-svg" viewBox="0 0 960 660" xmlns="http://www.w3.org/2000/svg" aria-label="COMFY-5 Physical Keyboard Layout">
+            <defs>
+              <linearGradient id="shellGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#f3efe4" />
+                <stop offset="55%" stop-color="#e5dfd1" />
+                <stop offset="100%" stop-color="#cfc8b8" />
+              </linearGradient>
+              <linearGradient id="rollerGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ef4444" />
+                <stop offset="40%" stop-color="#dc2626" />
+                <stop offset="100%" stop-color="#991b1b" />
+              </linearGradient>
+              <linearGradient id="phoneTopGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#3b82f6" />
+                <stop offset="100%" stop-color="#1d4ed8" />
+              </linearGradient>
+              <linearGradient id="phoneBotGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#2dd4bf" />
+                <stop offset="100%" stop-color="#0f766e" />
+              </linearGradient>
+              <linearGradient id="wheelYellowGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fde047" />
+                <stop offset="55%" stop-color="#f59e0b" />
+                <stop offset="100%" stop-color="#d97706" />
+              </linearGradient>
+              <linearGradient id="wheelBotGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fb923c" />
+                <stop offset="100%" stop-color="#c2410c" />
+              </linearGradient>
+              <linearGradient id="charGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#5eead4" />
+                <stop offset="100%" stop-color="#14b8a6" />
+              </linearGradient>
+              <linearGradient id="sunGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#fef08a" />
+                <stop offset="100%" stop-color="#eab308" />
+              </linearGradient>
+              <linearGradient id="moonGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#60a5fa" />
+                <stop offset="100%" stop-color="#1e40af" />
+              </linearGradient>
+              <linearGradient id="cloudGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#7dd3fc" />
+                <stop offset="100%" stop-color="#0284c7" />
+              </linearGradient>
+            </defs>
+
+            <!-- Molded COMFY-5 Sculpted Outer Shell (matching real contour) -->
+            <path
+              d="M 105 32
+                 L 768 38
+                 C 824 40 854 78 880 140
+                 L 934 285
+                 C 962 365 954 495 918 564
+                 C 885 628 820 644 740 640
+                 C 618 634 532 586 436 592
+                 C 350 598 286 632 192 630
+                 C 82 628 24 562 20 452
+                 L 14 148
+                 C 12 72 48 32 105 32 Z"
+              fill="url(#shellGrad)"
+              stroke="#a8a090"
+              stroke-width="3"
+            />
+            <!-- Subtle inner rim highlight -->
+            <path
+              d="M 110 42 L 762 48 C 814 50 842 84 867 144 L 920 288 C 946 362 938 488 905 554 C 874 614 812 630 738 626 C 618 620 532 572 436 578 C 350 584 286 618 194 616 C 90 614 36 552 32 448 L 26 150 C 24 80 56 42 110 42 Z"
+              fill="none"
+              stroke="#ffffff"
+              stroke-width="2"
+              opacity="0.55"
+            />
+
+            <!-- Phone Cradle Recess -->
+            <rect x="44" y="48" width="166" height="534" rx="82" fill="#c2baa9" stroke="#a69e8d" stroke-width="2" />
+            <!-- Phone Antenna -->
+            <rect x="108" y="8" width="24" height="56" rx="12" fill="#2563eb" stroke="#1e3a8a" stroke-width="2" />
+
+            <!-- PHONE UP (Top Half of Blue Cordless Handset) -->
+            <g class="${cls(kPhoneUp)}" data-key-id="u0x04" role="button" tabindex="0">
+              <title>${esc(kPhoneUp.fullTooltip)}</title>
+              <path
+                class="comfy-key-shape"
+                d="M 56 128 C 56 76 86 52 126 52 C 168 52 196 76 196 128 L 188 332 L 66 332 Z"
+                fill="url(#phoneTopGrad)"
+                stroke="#1e3a8a"
+                stroke-width="3"
+              />
+              <!-- Iconic yellow Comfy circle badge -->
+              <circle cx="126" cy="158" r="40" fill="#facc15" stroke="#ca8a04" stroke-width="2.5" />
+              <text x="126" y="164" text-anchor="middle" fill="#dc2626" font-size="20" font-weight="900" font-family="system-ui, sans-serif">Comfy</text>
+              <text x="126" y="232" text-anchor="middle" fill="#dbeafe" font-size="11" font-weight="800" font-family="ui-monospace, monospace">PHONE UP</text>
+              ${labelPill(126, 260, kPhoneUp.shortAction, "rgba(15,23,42,0.88)", "#ffffff", 118, 11.5)}
+              ${soundMark(180, 82, kPhoneUp)}
+            </g>
+
+            <!-- PHONE DOWN (Bottom Teal Grip of Handset) -->
+            <g class="${cls(kPhoneDown)}" data-key-id="u0x1a" role="button" tabindex="0">
+              <title>${esc(kPhoneDown.fullTooltip)}</title>
+              <path
+                class="comfy-key-shape"
+                d="M 66 336 L 188 336 L 198 488 C 202 544 170 572 128 572 C 86 572 54 544 58 488 Z"
+                fill="url(#phoneBotGrad)"
+                stroke="#115e59"
+                stroke-width="3"
+              />
+              <ellipse cx="128" cy="462" rx="46" ry="82" fill="#5eead4" opacity="0.22" />
+              <text x="128" y="400" text-anchor="middle" fill="#ccfbf1" font-size="11" font-weight="800" font-family="ui-monospace, monospace">PHONE DOWN</text>
+              ${labelPill(128, 430, kPhoneDown.shortAction, "rgba(15,23,42,0.88)", "#ffffff", 118, 11.5)}
+              ${soundMark(180, 356, kPhoneDown)}
+            </g>
+
+            <!-- TOP ROLLER RECESS + RED RIBBED ROLLER -->
+            <rect x="392" y="42" width="286" height="84" rx="22" fill="#bfb7a7" stroke="#9e9686" stroke-width="2" />
+            <g class="${cls(kRoller)}" data-key-id="u0x1d" role="button" tabindex="0">
+              <title>${esc(kRoller.fullTooltip)}</title>
+              <rect class="comfy-key-shape" x="404" y="50" width="262" height="68" rx="18" fill="url(#rollerGrad)" stroke="#7f1d1d" stroke-width="3" />
+              <line x1="420" y1="64" x2="650" y2="64" stroke="#fca5a5" stroke-width="2" opacity="0.35" />
+              <line x1="420" y1="104" x2="650" y2="104" stroke="#450a0a" stroke-width="2" opacity="0.45" />
+              <text x="535" y="74" text-anchor="middle" fill="#fecaca" font-size="10.5" font-weight="800" font-family="ui-monospace, monospace">ROLLER &#8635;</text>
+              ${labelPill(535, 96, kRoller.shortAction, "rgba(15,23,42,0.88)", "#ffffff", 200, 12)}
+              ${soundMark(654, 62, kRoller)}
+            </g>
+
+            <!-- TOP-RIGHT ORANGE HAND TRIANGLE BUTTON -->
+            <g class="${cls(kHand)}" data-key-id="u0x0c" role="button" tabindex="0">
+              <title>${esc(kHand.fullTooltip)}</title>
+              <path
+                class="comfy-key-shape"
+                d="M 712 52 L 802 74 C 814 78 814 96 802 100 L 712 122 C 702 124 696 118 696 108 L 696 66 C 696 56 702 50 712 52 Z"
+                fill="#fb923c"
+                stroke="#c2410c"
+                stroke-width="3"
+              />
+              <text x="744" y="80" text-anchor="middle" fill="#7c2d12" font-size="10.5" font-weight="800" font-family="ui-monospace, monospace">HAND</text>
+              ${labelPill(746, 102, kHand.shortAction, "rgba(15,23,42,0.9)", "#ffffff", 112, 10.5)}
+              ${soundMark(796, 62, kHand)}
+            </g>
+
+            <!-- LEFT 5 ROUND CHARACTER BUTTONS (g1-g5) -->
+            ${charSvg}
+
+            <!-- CENTER 5-PIECE CIRCULAR WHEEL FRAME -->
+            <circle cx="${wCx}" cy="${wCy}" r="184" fill="#dbd4c4" stroke="#b9b1a0" stroke-width="2.5" />
+            <circle cx="${wCx}" cy="${wCy}" r="176" fill="#ece7da" />
+
+            <!-- Wheel Top: PIANO -->
+            <g class="${cls(kPiano)}" data-key-id="u0x08" role="button" tabindex="0">
+              <title>${esc(kPiano.fullTooltip)}</title>
+              <path class="comfy-key-shape" d="${pPiano}" fill="url(#wheelYellowGrad)" stroke="#c2410c" stroke-width="3" stroke-linejoin="round" />
+              <text x="${wCx}" y="${wCy - 126}" text-anchor="middle" fill="#7c2d12" font-size="11" font-weight="800" font-family="ui-monospace, monospace">PIANO</text>
+              ${labelPill(wCx, wCy - 102, kPiano.shortAction, "rgba(15,23,42,0.9)", "#ffffff", 140, 12)}
+              ${soundMark(wCx + 66, wCy - 124, kPiano)}
+            </g>
+
+            <!-- Wheel Left: HORN / TRUMPET -->
+            <g class="${cls(kHorn)}" data-key-id="u0x1c" role="button" tabindex="0">
+              <title>${esc(kHorn.fullTooltip)}</title>
+              <path class="comfy-key-shape" d="${pHorn}" fill="url(#wheelYellowGrad)" stroke="#c2410c" stroke-width="3" stroke-linejoin="round" />
+              <text x="${wCx - 122}" y="${wCy - 10}" text-anchor="middle" fill="#7c2d12" font-size="10.5" font-weight="800" font-family="ui-monospace, monospace">HORN</text>
+              ${labelPill(wCx - 122, wCy + 12, kHorn.shortAction, "rgba(15,23,42,0.9)", "#ffffff", 94, 11)}
+              ${soundMark(wCx - 142, wCy - 36, kHorn)}
+            </g>
+
+            <!-- Wheel Right: FLUTE -->
+            <g class="${cls(kFlute)}" data-key-id="u0x15" role="button" tabindex="0">
+              <title>${esc(kFlute.fullTooltip)}</title>
+              <path class="comfy-key-shape" d="${pFlute}" fill="url(#wheelYellowGrad)" stroke="#c2410c" stroke-width="3" stroke-linejoin="round" />
+              <text x="${wCx + 122}" y="${wCy - 10}" text-anchor="middle" fill="#7c2d12" font-size="10.5" font-weight="800" font-family="ui-monospace, monospace">FLUTE</text>
+              ${labelPill(wCx + 122, wCy + 12, kFlute.shortAction, "rgba(15,23,42,0.9)", "#ffffff", 94, 11)}
+              ${soundMark(wCx + 144, wCy - 36, kFlute)}
+            </g>
+
+            <!-- Wheel Bottom: LONG-BOTTOM -->
+            <g class="${cls(kLongBot)}" data-key-id="u0x17" role="button" tabindex="0">
+              <title>${esc(kLongBot.fullTooltip)}</title>
+              <path class="comfy-key-shape" d="${pLongBot}" fill="url(#wheelBotGrad)" stroke="#9a3412" stroke-width="3" stroke-linejoin="round" />
+              <text x="${wCx}" y="${wCy + 108}" text-anchor="middle" fill="#ffedd5" font-size="10.5" font-weight="800" font-family="ui-monospace, monospace">LONG-BOTTOM</text>
+              ${labelPill(wCx, wCy + 132, kLongBot.shortAction, "rgba(15,23,42,0.9)", "#ffffff", 150, 12)}
+              ${soundMark(wCx + 68, wCy + 126, kLongBot)}
+            </g>
+
+            <!-- Wheel Center Bullseye: DRUM -->
+            <g class="${cls(kDrum)}" data-key-id="u0x18" role="button" tabindex="0">
+              <title>${esc(kDrum.fullTooltip)}</title>
+              <circle class="comfy-key-shape" cx="${wCx}" cy="${wCy}" r="62" fill="url(#wheelYellowGrad)" stroke="#c2410c" stroke-width="3.5" />
+              <circle cx="${wCx}" cy="${wCy}" r="53" fill="none" stroke="#fef08a" stroke-width="1.5" opacity="0.65" />
+              <text x="${wCx}" y="${wCy - 14}" text-anchor="middle" fill="#7c2d12" font-size="11" font-weight="800" font-family="ui-monospace, monospace">DRUM</text>
+              ${labelPill(wCx, wCy + 10, kDrum.shortAction, "rgba(15,23,42,0.92)", "#ffffff", 112, 11.5)}
+              ${soundMark(wCx + 42, wCy - 40, kDrum)}
+            </g>
+
+            <!-- RIGHT WEATHER OVALS: SUN / MOON / CLOUD -->
+            <g transform="rotate(-24 794 242)">
+              <g class="${cls(kSun)}" data-key-id="u0x12" role="button" tabindex="0">
+                <title>${esc(kSun.fullTooltip)}</title>
+                <ellipse class="comfy-key-shape" cx="794" cy="242" rx="68" ry="43" fill="url(#sunGrad)" stroke="#ca8a04" stroke-width="3.5" />
+                <text x="794" y="230" text-anchor="middle" fill="#713f12" font-size="11" font-weight="800" font-family="ui-monospace, monospace">&#9728; SUN</text>
+                ${labelPill(794, 254, kSun.shortAction, "rgba(15,23,42,0.9)", "#ffffff", 110, 11.5)}
+                ${soundMark(846, 212, kSun)}
+              </g>
+            </g>
+
+            <g transform="rotate(-4 834 364)">
+              <g class="${cls(kMoon)}" data-key-id="u0x0f" role="button" tabindex="0">
+                <title>${esc(kMoon.fullTooltip)}</title>
+                <ellipse class="comfy-key-shape" cx="834" cy="364" rx="68" ry="43" fill="url(#moonGrad)" stroke="#1e3a8a" stroke-width="3.5" />
+                <text x="834" y="352" text-anchor="middle" fill="#dbeafe" font-size="11" font-weight="800" font-family="ui-monospace, monospace">&#9790; MOON</text>
+                ${labelPill(834, 376, kMoon.shortAction, "rgba(15,23,42,0.9)", "#ffffff", 110, 11.5)}
+                ${soundMark(886, 334, kMoon)}
+              </g>
+            </g>
+
+            <g transform="rotate(20 792 482)">
+              <g class="${cls(kCloud)}" data-key-id="u0x16" role="button" tabindex="0">
+                <title>${esc(kCloud.fullTooltip)}</title>
+                <ellipse class="comfy-key-shape" cx="792" cy="482" rx="68" ry="43" fill="url(#cloudGrad)" stroke="#0369a1" stroke-width="3.5" />
+                <text x="792" y="470" text-anchor="middle" fill="#e0f2fe" font-size="11" font-weight="800" font-family="ui-monospace, monospace">&#9729; CLOUD</text>
+                ${labelPill(792, 494, kCloud.shortAction, "rgba(15,23,42,0.9)", "#ffffff", 110, 11.5)}
+                ${soundMark(844, 452, kCloud)}
+              </g>
+            </g>
+
+            <!-- Cute decorative orange star at bottom-right just like real Comfy-5 -->
+            <polygon points="900,470 906,484 921,486 910,496 913,510 900,503 887,510 890,496 879,486 894,484" fill="#f59e0b" stroke="#b45309" stroke-width="1.5" opacity="0.9" />
+
+            <!-- BOTTOM RAINBOW 6-STAGE PIPELINE KEYS (L -> R: purple -> orange -> green -> blue -> yellow -> red) -->
+            ${rainbowSvg}
+          </svg>
+        </div>
+
+        <div class="comfy-zone-legend">
+          <div class="comfy-legend-chip"><span class="comfy-legend-dot" style="background:#8b5cf6"></span><span><strong>Bottom Strip (L&rarr;R):</strong> Plan &rarr; Merge</span></div>
+          <div class="comfy-legend-chip"><span class="comfy-legend-dot" style="background:#f59e0b"></span><span><strong>Center Wheel:</strong> App Switcher + Go</span></div>
+          <div class="comfy-legend-chip"><span class="comfy-legend-dot" style="background:#eab308"></span><span><strong>Right Ovals:</strong> Approve / Stop / Fix</span></div>
+          <div class="comfy-legend-chip"><span class="comfy-legend-dot" style="background:#14b8a6"></span><span><strong>Left Phone + g1–g5:</strong> Session &amp; Git</span></div>
+        </div>
+      </div>
+    `;
+  }
 
   function renderButtonPad() {
     const container = document.getElementById("button-pad-container");
@@ -1221,6 +1638,29 @@
 
     const selectedLayer = getLayer(store.selectedLayerId);
     const globalLayer = getLayer("global");
+
+    if (padViewMode === "hardware") {
+      const hardwareHtml = renderComfyHardwareSvg(selectedLayer, globalLayer);
+      const extraButtons = allButtons.filter((b) => !COMFY5_STANDARD_KEYS.has(b.keyId));
+      if (extraButtons.length === 0) {
+        container.innerHTML = hardwareHtml;
+        return;
+      }
+      const extraTiles = extraButtons
+        .map((btn) => {
+          const m = getButtonMappingInfo(btn.keyId, selectedLayer, globalLayer);
+          const accent = safeColor(btn.color, "#3b82f6");
+          return `
+            <button type="button" class="btn-tile ${m.isSelected ? "selected" : ""}" data-key-id="${esc(btn.keyId)}" style="--tile-accent: ${accent}">
+              <span class="tile-accent-bar"></span>
+              <div class="tile-top"><span class="tile-label">${esc(btn.label || btn.keyId)}</span></div>
+              <div class="tile-mapping ${m.isMapped ? "is-direct" : "is-unmapped"}">${esc(m.shortAction)}</div>
+            </button>`;
+        })
+        .join("");
+      container.innerHTML = `${hardwareHtml}<div class="pad-group comfy-extra-keys"><div class="pad-group-header"><span class="pad-group-title">Additional Recorded Keys</span><span class="pad-group-count">${extraButtons.length}</span></div><div class="pad-grid">${extraTiles}</div></div>`;
+      return;
+    }
 
     // Bucket buttons by group
     const grouped = new Map();
@@ -2908,6 +3348,19 @@
       } catch (err) {
         showToast(`Layer save failed: ${err.message}`, "error");
       }
+    });
+
+    // Pad view switcher (Comfy-5 Hardware View vs Grid View)
+    document.getElementById("pad-view-toggle").addEventListener("click", (e) => {
+      const btn = e.target.closest(".seg-btn");
+      if (!btn) return;
+      const nextView = btn.dataset.view === "grid" ? "grid" : "hardware";
+      if (nextView === padViewMode) return;
+      padViewMode = nextView;
+      for (const b of document.querySelectorAll("#pad-view-toggle .seg-btn")) {
+        b.classList.toggle("active", b.dataset.view === padViewMode);
+      }
+      renderButtonPad();
     });
 
     // Button Pad selection

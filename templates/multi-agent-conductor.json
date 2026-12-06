@@ -1,34 +1,34 @@
 {
   "id": "multi-agent-conductor",
   "name": "Multi-Agent Conductor (Devin + Grok Bot + Cursor)",
-  "description": "Orchestrate multiple AI agents side by side: preserves your 6 core keys and adds one-tap cross-agent handoff, independent Codex/second-opinion architecture review, parallel subagent execution, Linear ticket creation, and PR ship/merge flows.",
+  "description": "Physical-zone multi-agent workflow: Bottom rainbow bar (left → right) runs 1. Spec+Codex → 2. Parallel Build → 3. Staff Review → 4. Handoff Brief → 5. Ship PR → 6. Merge; Center wheel switches Devin/Grok Bot/Cursor/Warp + Parallel Go; Right ovals are Approve/Stop/Fix It; Left phone + g1–g5 handle tickets, rebasing, CI fixes & security.",
   "builtin": true,
   "tags": ["multi-agent", "handoff", "codex-review", "comfy-5"],
   "createdAt": "2026-12-06T13:36:00.000Z",
   "buttons": {
-    "u0x1b": { "label": "purple", "type": "button", "group": "colors", "color": "#a855f7", "cooldownMs": 0 },
-    "u0x05": { "label": "blue", "type": "button", "group": "colors", "color": "#3b82f6", "cooldownMs": 0 },
-    "u0x11": { "label": "yellow", "type": "button", "group": "colors", "color": "#facc15", "cooldownMs": 0 },
+    "u0x1b": { "label": "purple", "type": "button", "group": "colors", "color": "#8b5cf6", "cooldownMs": 0 },
     "u0x06": { "label": "orange", "type": "button", "group": "colors", "color": "#f97316", "cooldownMs": 0 },
-    "u0x0e": { "label": "red", "type": "button", "group": "colors", "color": "#ef4444", "cooldownMs": 0 },
-    "u0x19": { "label": "green", "type": "button", "group": "colors", "color": "#22c55e", "cooldownMs": 0 },
-    "u0x08": { "label": "piano", "type": "button", "group": "piano", "color": "#a855f7", "cooldownMs": 0 },
-    "u0x15": { "label": "flute", "type": "button", "group": "piano", "color": "#22c55e", "cooldownMs": 0 },
+    "u0x19": { "label": "green", "type": "button", "group": "colors", "color": "#16a34a", "cooldownMs": 0 },
+    "u0x05": { "label": "blue", "type": "button", "group": "colors", "color": "#2563eb", "cooldownMs": 0 },
+    "u0x11": { "label": "yellow", "type": "button", "group": "colors", "color": "#eab308", "cooldownMs": 0 },
+    "u0x0e": { "label": "red", "type": "button", "group": "colors", "color": "#dc2626", "cooldownMs": 0 },
+    "u0x08": { "label": "piano", "type": "button", "group": "piano", "color": "#f59e0b", "cooldownMs": 0 },
+    "u0x1c": { "label": "horn", "type": "button", "group": "piano", "color": "#f59e0b", "cooldownMs": 0 },
     "u0x18": { "label": "drum", "type": "button", "group": "piano", "color": "#f97316", "cooldownMs": 0 },
-    "u0x1c": { "label": "horn", "type": "button", "group": "piano", "color": "#3b82f6", "cooldownMs": 0 },
-    "u0x1d": { "label": "roller", "type": "roller", "group": "roller", "color": "#06b6d4", "cooldownMs": 250 },
+    "u0x15": { "label": "flute", "type": "button", "group": "piano", "color": "#f59e0b", "cooldownMs": 0 },
+    "u0x17": { "label": "long-bottom", "type": "button", "group": "piano", "color": "#ea580c", "cooldownMs": 0 },
+    "u0x1d": { "label": "roller", "type": "roller", "group": "roller", "color": "#dc2626", "cooldownMs": 250 },
     "u0x0c": { "label": "hand", "type": "button", "group": "special", "color": "#f97316", "cooldownMs": 0 },
-    "u0x12": { "label": "sun", "type": "button", "group": "special", "color": "#facc15", "cooldownMs": 0 },
-    "u0x0f": { "label": "moon", "type": "button", "group": "special", "color": "#3b82f6", "cooldownMs": 0 },
-    "u0x16": { "label": "cloud", "type": "button", "group": "special", "color": "#06b6d4", "cooldownMs": 0 },
-    "u0x17": { "label": "long-bottom", "type": "button", "group": "special", "color": "#22c55e", "cooldownMs": 0 },
-    "u0x0d": { "label": "g1", "type": "button", "group": "characters", "color": "#ef4444", "cooldownMs": 0 },
-    "u0x0b": { "label": "g2", "type": "button", "group": "characters", "color": "#facc15", "cooldownMs": 0 },
-    "u0x0a": { "label": "g3", "type": "button", "group": "characters", "color": "#3b82f6", "cooldownMs": 0 },
-    "u0x09": { "label": "g4", "type": "button", "group": "characters", "color": "#22c55e", "cooldownMs": 0 },
-    "u0x07": { "label": "g5", "type": "button", "group": "characters", "color": "#f97316", "cooldownMs": 0 },
-    "u0x04": { "label": "phone up", "type": "button", "group": "phone", "color": "#a855f7", "cooldownMs": 0 },
-    "u0x1a": { "label": "phone down", "type": "button", "group": "phone", "color": "#ec4899", "cooldownMs": 0 }
+    "u0x12": { "label": "sun", "type": "button", "group": "special", "color": "#eab308", "cooldownMs": 0 },
+    "u0x0f": { "label": "moon", "type": "button", "group": "special", "color": "#2563eb", "cooldownMs": 0 },
+    "u0x16": { "label": "cloud", "type": "button", "group": "special", "color": "#0ea5e9", "cooldownMs": 0 },
+    "u0x0d": { "label": "g1", "type": "button", "group": "characters", "color": "#14b8a6", "cooldownMs": 0 },
+    "u0x0b": { "label": "g2", "type": "button", "group": "characters", "color": "#14b8a6", "cooldownMs": 0 },
+    "u0x0a": { "label": "g3", "type": "button", "group": "characters", "color": "#14b8a6", "cooldownMs": 0 },
+    "u0x09": { "label": "g4", "type": "button", "group": "characters", "color": "#14b8a6", "cooldownMs": 0 },
+    "u0x07": { "label": "g5", "type": "button", "group": "characters", "color": "#14b8a6", "cooldownMs": 0 },
+    "u0x04": { "label": "phone up", "type": "button", "group": "phone", "color": "#2563eb", "cooldownMs": 0 },
+    "u0x1a": { "label": "phone down", "type": "button", "group": "phone", "color": "#0d9488", "cooldownMs": 0 }
   },
   "layers": {
     "global": {
@@ -36,10 +36,98 @@
       "bundleId": null,
       "color": "#64748b",
       "mappings": {
-        "u0x0c": {
-          "label": "Open Tickets",
-          "sound": { "source": "system", "value": "Ping", "volume": 0.7 },
-          "action": { "type": "prompt", "text": "what are my open tickets?", "pressEnter": true },
+        "u0x1b": {
+          "label": "1. Spec + Codex",
+          "sound": { "source": "system", "value": "Morse", "volume": 0.75 },
+          "action": {
+            "type": "prompt",
+            "text": "Draft a concise technical spec and get an independent architecture review from Codex before writing code. Share the verdict and proposed plan.",
+            "pressEnter": true
+          },
+          "onRelease": null
+        },
+        "u0x06": {
+          "label": "2. Parallel Build",
+          "sound": { "source": "system", "value": "Pop", "volume": 0.75 },
+          "action": {
+            "type": "prompt",
+            "text": "Build the approved design end-to-end, parallelizing independent workstreams with subagents where helpful, and verify with tests.",
+            "pressEnter": true
+          },
+          "onRelease": null
+        },
+        "u0x19": {
+          "label": "3. Staff Review",
+          "sound": { "source": "system", "value": "Submarine", "volume": 0.75 },
+          "action": {
+            "type": "prompt",
+            "text": "Act as a strict staff reviewer on git diff against main. List only real bugs, race conditions, security flaws, or missing tests — with exact file/line citations.",
+            "pressEnter": true
+          },
+          "onRelease": null
+        },
+        "u0x05": {
+          "label": "4. Handoff Brief",
+          "sound": { "source": "system", "value": "Ping", "volume": 0.75 },
+          "action": {
+            "type": "prompt",
+            "text": "Write a crisp handoff summary (goal, files changed, current state, remaining tasks, exact verification commands) so another AI agent can pick this up immediately.",
+            "pressEnter": true
+          },
+          "onRelease": null
+        },
+        "u0x11": {
+          "label": "5. Ship PR",
+          "sound": { "source": "system", "value": "Hero", "volume": 0.8 },
+          "action": {
+            "type": "prompt",
+            "text": "Verify everything is green, commit cleanly, push to origin, and open a PR with gh including summary, risks, and verification checklist.",
+            "pressEnter": true
+          },
+          "onRelease": null
+        },
+        "u0x0e": {
+          "label": "6. Merge & Sync",
+          "sound": { "source": "system", "value": "Glass", "volume": 0.85 },
+          "action": {
+            "type": "prompt",
+            "text": "Verify all PR checks and reviews are green with gh, squash-merge the PR, delete the merged branch, and pull latest main.",
+            "pressEnter": true
+          },
+          "onRelease": null
+        },
+        "u0x08": {
+          "label": "Focus Devin",
+          "sound": { "source": "system", "value": "Pop", "volume": 0.65 },
+          "action": { "type": "focus_app", "bundleId": "com.exafunction.windsurf", "pinLayerId": null },
+          "onRelease": null
+        },
+        "u0x18": {
+          "label": "Focus Grok Bot",
+          "sound": { "source": "system", "value": "Bottle", "volume": 0.7 },
+          "action": { "type": "focus_app", "bundleId": "com.anysphere.sand", "pinLayerId": null },
+          "onRelease": null
+        },
+        "u0x15": {
+          "label": "Focus Cursor",
+          "sound": { "source": "system", "value": "Tink", "volume": 0.7 },
+          "action": { "type": "focus_app", "bundleId": "com.todesktop.230313mzl4w4u92", "pinLayerId": null },
+          "onRelease": null
+        },
+        "u0x1c": {
+          "label": "Focus Warp",
+          "sound": { "source": "system", "value": "Blow", "volume": 0.65 },
+          "action": { "type": "focus_app", "bundleId": "dev.warp.Warp-Stable", "pinLayerId": null },
+          "onRelease": null
+        },
+        "u0x17": {
+          "label": "Go + Subagents",
+          "sound": { "source": "system", "value": "Hero", "volume": 0.75 },
+          "action": {
+            "type": "prompt",
+            "text": "Start implementing now — run multiple agents in parallel if helpful, and verify end-to-end.",
+            "pressEnter": true
+          },
           "onRelease": null
         },
         "u0x12": {
@@ -60,108 +148,20 @@
           "action": { "type": "prompt", "text": "fix it.", "pressEnter": true },
           "onRelease": null
         },
-        "u0x17": {
-          "label": "Run Parallel Agents",
-          "sound": { "source": "system", "value": "Hero", "volume": 0.75 },
-          "action": {
-            "type": "prompt",
-            "text": "Start implementing now — parallelize independent workstreams with subagents where helpful, and verify everything end-to-end.",
-            "pressEnter": true
-          },
-          "onRelease": null
-        },
-        "u0x08": {
-          "label": "Focus Devin",
-          "sound": { "source": "system", "value": "Pop", "volume": 0.65 },
-          "action": { "type": "focus_app", "bundleId": "com.exafunction.windsurf", "pinLayerId": null },
-          "onRelease": null
-        },
-        "u0x15": {
-          "label": "Focus Cursor",
-          "sound": { "source": "system", "value": "Tink", "volume": 0.7 },
-          "action": { "type": "focus_app", "bundleId": "com.todesktop.230313mzl4w4u92", "pinLayerId": null },
-          "onRelease": null
-        },
-        "u0x18": {
-          "label": "Focus Grok Bot",
-          "sound": { "source": "system", "value": "Bottle", "volume": 0.7 },
-          "action": { "type": "focus_app", "bundleId": "com.anysphere.sand", "pinLayerId": null },
-          "onRelease": null
-        },
-        "u0x1c": {
-          "label": "Focus Warp Terminal",
-          "sound": { "source": "system", "value": "Blow", "volume": 0.65 },
-          "action": { "type": "focus_app", "bundleId": "dev.warp.Warp-Stable", "pinLayerId": null },
+        "u0x0c": {
+          "label": "Open Tickets",
+          "sound": { "source": "system", "value": "Ping", "volume": 0.7 },
+          "action": { "type": "prompt", "text": "what are my open tickets?", "pressEnter": true },
           "onRelease": null
         },
         "u0x1d": {
-          "label": "Cycle AI Harnesses",
+          "label": "Cycle AI Apps",
           "sound": { "source": "system", "value": "Tink", "volume": 0.6 },
           "action": { "type": "switch_layer", "mode": "cycle", "cycleLayers": ["devin", "grokbot", "cursor"] },
           "onRelease": null
         },
-        "u0x1b": {
-          "label": "Spec + Codex Arch Review",
-          "sound": { "source": "system", "value": "Morse", "volume": 0.75 },
-          "action": {
-            "type": "prompt",
-            "text": "Draft a concise technical spec and get an independent architecture review from Codex before writing code. Share the verdict and proposed plan.",
-            "pressEnter": true
-          },
-          "onRelease": null
-        },
-        "u0x05": {
-          "label": "Build + Live Verify",
-          "sound": { "source": "system", "value": "Pop", "volume": 0.75 },
-          "action": {
-            "type": "prompt",
-            "text": "Build the approved design end-to-end with tests and live runtime verification. Do not stop until tests and build are green.",
-            "pressEnter": true
-          },
-          "onRelease": null
-        },
-        "u0x11": {
-          "label": "Independent Code Review",
-          "sound": { "source": "system", "value": "Submarine", "volume": 0.75 },
-          "action": {
-            "type": "prompt",
-            "text": "Act as a strict staff reviewer on git diff against main. List only real bugs, race conditions, security flaws, or missing tests — with exact file/line citations.",
-            "pressEnter": true
-          },
-          "onRelease": null
-        },
-        "u0x06": {
-          "label": "Write Handoff Brief",
-          "sound": { "source": "system", "value": "Ping", "volume": 0.75 },
-          "action": {
-            "type": "prompt",
-            "text": "Write a crisp handoff summary (goal, files changed, current state, remaining tasks, exact verification commands) so another AI agent can pick this up immediately.",
-            "pressEnter": true
-          },
-          "onRelease": null
-        },
-        "u0x0e": {
-          "label": "Ship PR",
-          "sound": { "source": "system", "value": "Hero", "volume": 0.8 },
-          "action": {
-            "type": "prompt",
-            "text": "Verify everything is green, commit cleanly, push to origin, and open a PR with gh including summary, risks, and verification checklist.",
-            "pressEnter": true
-          },
-          "onRelease": null
-        },
-        "u0x19": {
-          "label": "Merge & Sync Main",
-          "sound": { "source": "system", "value": "Glass", "volume": 0.85 },
-          "action": {
-            "type": "prompt",
-            "text": "Verify all PR checks and reviews are green with gh, squash-merge the PR, delete the merged branch, and pull latest main.",
-            "pressEnter": true
-          },
-          "onRelease": null
-        },
         "u0x0d": {
-          "label": "Break Into Linear Tickets",
+          "label": "Linear Tickets",
           "sound": { "source": "system", "value": "Tink", "volume": 0.7 },
           "action": {
             "type": "prompt",
@@ -171,7 +171,7 @@
           "onRelease": null
         },
         "u0x0b": {
-          "label": "Rebase on Main",
+          "label": "Rebase Main",
           "sound": { "source": "system", "value": "Pop", "volume": 0.7 },
           "action": {
             "type": "prompt",
@@ -191,7 +191,7 @@
           "onRelease": null
         },
         "u0x09": {
-          "label": "Explain Codebase Area",
+          "label": "Explain Area",
           "sound": { "source": "system", "value": "Bottle", "volume": 0.7 },
           "action": {
             "type": "prompt",
@@ -201,7 +201,7 @@
           "onRelease": null
         },
         "u0x07": {
-          "label": "Security & Perf Check",
+          "label": "Security Audit",
           "sound": { "source": "system", "value": "Purr", "volume": 0.75 },
           "action": {
             "type": "prompt",
@@ -211,7 +211,7 @@
           "onRelease": null
         },
         "u0x04": {
-          "label": "Focus Devin & Ask Status",
+          "label": "Devin Status",
           "sound": { "source": "system", "value": "Ping", "volume": 0.75 },
           "action": {
             "type": "sequence",
@@ -226,7 +226,7 @@
           "onRelease": null
         },
         "u0x1a": {
-          "label": "Return to Auto Layers",
+          "label": "Auto Layers",
           "sound": { "source": "system", "value": "Purr", "volume": 0.7 },
           "action": { "type": "switch_layer", "mode": "auto" },
           "onRelease": null

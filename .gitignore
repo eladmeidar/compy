@@ -1,5 +1,6 @@
 node_modules/
 native/compy-hid
 data/config.json
+.playwright-mcp/
 .DS_Store
 *.log
