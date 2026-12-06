@@ -63,6 +63,7 @@ private struct InboundCommand: Decodable {
     let id: String?
     let key: String?
     let modifiers: [String]?
+    let mode: String?
     let text: String?
     let pressEnter: Bool?
     let restoreDelayMs: Int?
@@ -280,6 +281,29 @@ private let hidModifierBitToMacKeyCode: [(UInt8, CGKeyCode)] = [
     (0x80, 0x36), // Right Command
 ]
 
+private func modifierKeyCodes(_ modifiers: [String]) -> [CGKeyCode] {
+    var codes: [CGKeyCode] = []
+    for mod in modifiers {
+        let code: CGKeyCode?
+        switch mod.lowercased() {
+        case "cmd", "command", "meta":
+            code = 0x37
+        case "ctrl", "control":
+            code = 0x3B
+        case "opt", "option", "alt":
+            code = 0x3A
+        case "shift":
+            code = 0x38
+        default:
+            code = nil
+        }
+        if let c = code, !codes.contains(c) {
+            codes.append(c)
+        }
+    }
+    return codes
+}
+
 private func postKeyStroke(keyCode: CGKeyCode, flags: CGEventFlags) -> Bool {
     guard let keyDown = CGEvent(keyboardEventSource: nil, virtualKey: keyCode, keyDown: true),
           let keyUp = CGEvent(keyboardEventSource: nil, virtualKey: keyCode, keyDown: false) else {
@@ -292,6 +316,66 @@ private func postKeyStroke(keyCode: CGKeyCode, flags: CGEventFlags) -> Bool {
     keyDown.post(tap: .cghidEventTap)
     usleep(3_000)
     keyUp.post(tap: .cghidEventTap)
+    return true
+}
+
+private func postKeyHold(keyCode: CGKeyCode, modifiers: [String]) -> Bool {
+    let flags = buildModifierFlags(modifiers)
+    let modCodes = modifierKeyCodes(modifiers)
+    var runningFlags: CGEventFlags = []
+
+    for modCode in modCodes {
+        switch modCode {
+        case 0x37: runningFlags.insert(.maskCommand)
+        case 0x3B: runningFlags.insert(.maskControl)
+        case 0x3A: runningFlags.insert(.maskAlternate)
+        case 0x38: runningFlags.insert(.maskShift)
+        default: break
+        }
+        if let modDown = CGEvent(keyboardEventSource: nil, virtualKey: modCode, keyDown: true) {
+            modDown.flags = runningFlags
+            modDown.setIntegerValueField(.eventSourceUserData, value: COMPY_SYNTHETIC_MAGIC)
+            modDown.post(tap: .cghidEventTap)
+            usleep(2_000)
+        }
+    }
+
+    guard let keyDown = CGEvent(keyboardEventSource: nil, virtualKey: keyCode, keyDown: true) else {
+        return false
+    }
+    keyDown.flags = flags
+    keyDown.setIntegerValueField(.eventSourceUserData, value: COMPY_SYNTHETIC_MAGIC)
+    keyDown.post(tap: .cghidEventTap)
+    return true
+}
+
+private func postKeyRelease(keyCode: CGKeyCode, modifiers: [String]) -> Bool {
+    let flags = buildModifierFlags(modifiers)
+    let modCodes = modifierKeyCodes(modifiers)
+
+    if let keyUp = CGEvent(keyboardEventSource: nil, virtualKey: keyCode, keyDown: false) {
+        keyUp.flags = flags
+        keyUp.setIntegerValueField(.eventSourceUserData, value: COMPY_SYNTHETIC_MAGIC)
+        keyUp.post(tap: .cghidEventTap)
+        usleep(2_000)
+    }
+
+    var remainingFlags = flags
+    for modCode in modCodes.reversed() {
+        switch modCode {
+        case 0x37: remainingFlags.remove(.maskCommand)
+        case 0x3B: remainingFlags.remove(.maskControl)
+        case 0x3A: remainingFlags.remove(.maskAlternate)
+        case 0x38: remainingFlags.remove(.maskShift)
+        default: break
+        }
+        if let modUp = CGEvent(keyboardEventSource: nil, virtualKey: modCode, keyDown: false) {
+            modUp.flags = remainingFlags
+            modUp.setIntegerValueField(.eventSourceUserData, value: COMPY_SYNTHETIC_MAGIC)
+            modUp.post(tap: .cghidEventTap)
+            usleep(2_000)
+        }
+    }
     return true
 }
 
@@ -355,6 +439,9 @@ final class CompyBridge: @unchecked Sendable {
     private var comfyActiveKeyCodes: Set<CGKeyCode> = []
     private var comfyRecentReleaseMs: [CGKeyCode: Int64] = [:]
 
+    // Track synthetically held keys so they are always cleanly released on exit or release
+    private var activeHeldKeys: [(keyCode: CGKeyCode, modifiers: [String])] = []
+
     init(vendorId: Int, productId: Int) {
         self.targetVendorId = vendorId
         self.targetProductId = productId
@@ -388,6 +475,8 @@ final class CompyBridge: @unchecked Sendable {
     }
 
     func cleanupAndExit(code: Int32) {
+        releaseAllHeldKeys()
+
         if let observer = workspaceObserver {
             NSWorkspace.shared.notificationCenter.removeObserver(observer)
             workspaceObserver = nil
@@ -882,7 +971,7 @@ final class CompyBridge: @unchecked Sendable {
                 writer.emit(ActionResultEvent(id: id, ok: false, error: "Missing key"))
                 return
             }
-            handleSendHotkey(id: id, key: key, modifiers: cmd.modifiers ?? [])
+            handleSendHotkey(id: id, key: key, modifiers: cmd.modifiers ?? [], mode: cmd.mode ?? "tap")
 
         case "paste_text":
             let id = cmd.id ?? ""
@@ -975,14 +1064,41 @@ final class CompyBridge: @unchecked Sendable {
         }
     }
 
-    private func handleSendHotkey(id: String, key: String, modifiers: [String]) {
+    private func releaseAllHeldKeys() {
+        for held in activeHeldKeys.reversed() {
+            _ = postKeyRelease(keyCode: held.keyCode, modifiers: held.modifiers)
+        }
+        activeHeldKeys.removeAll()
+    }
+
+    private func handleSendHotkey(id: String, key: String, modifiers: [String], mode: String) {
         guard let keyCode = resolveKeyCode(key) else {
             writer.emit(ActionResultEvent(id: id, ok: false, error: "Unsupported key: \(key)"))
             return
         }
 
-        let flags = buildModifierFlags(modifiers)
-        if postKeyStroke(keyCode: keyCode, flags: flags) {
+        let normalizedMode = mode.lowercased()
+        let ok: Bool
+        if normalizedMode == "hold" {
+            // Release any previously held synthetic key so modifiers never accumulate
+            releaseAllHeldKeys()
+            ok = postKeyHold(keyCode: keyCode, modifiers: modifiers)
+            if ok {
+                activeHeldKeys.append((keyCode: keyCode, modifiers: modifiers))
+            }
+        } else if normalizedMode == "release" {
+            ok = postKeyRelease(keyCode: keyCode, modifiers: modifiers)
+            activeHeldKeys.removeAll { $0.keyCode == keyCode }
+            // Also release any other held synthetic keys as a safety net
+            if !activeHeldKeys.isEmpty {
+                releaseAllHeldKeys()
+            }
+        } else {
+            let flags = buildModifierFlags(modifiers)
+            ok = postKeyStroke(keyCode: keyCode, flags: flags)
+        }
+
+        if ok {
             writer.emit(ActionResultEvent(id: id, ok: true, error: nil))
         } else {
             writer.emit(ActionResultEvent(id: id, ok: false, error: "Failed to synthesize CGEvent for key: \(key)"))

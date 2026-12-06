@@ -1,4 +1,5 @@
 import type {
+  HotkeyMode,
   ModifierKey,
   NativeInboundEvent,
   NativeOutboundCommand,
@@ -11,7 +12,11 @@ export interface NativeBridge {
   onEvent(listener: (event: NativeInboundEvent) => void): () => void;
   checkPermissions(): void;
   requestPermissions(pane: "inputMonitoring" | "accessibility" | "both"): void;
-  sendHotkey(key: string, modifiers: ModifierKey[]): Promise<{ ok: boolean; error?: string }>;
+  sendHotkey(
+    key: string,
+    modifiers: ModifierKey[],
+    mode?: HotkeyMode,
+  ): Promise<{ ok: boolean; error?: string }>;
   pasteText(
     text: string,
     pressEnter: boolean,
@@ -261,12 +266,17 @@ export class ProcessHidBridge implements NativeBridge {
     this.sendRaw({ type: "request_permissions", pane });
   }
 
-  sendHotkey(key: string, modifiers: ModifierKey[]): Promise<{ ok: boolean; error?: string }> {
+  sendHotkey(
+    key: string,
+    modifiers: ModifierKey[],
+    mode: HotkeyMode = "tap",
+  ): Promise<{ ok: boolean; error?: string }> {
     return this.sendWithAck((id) => ({
       type: "send_hotkey",
       id,
       key,
       modifiers,
+      mode,
     }));
   }
 

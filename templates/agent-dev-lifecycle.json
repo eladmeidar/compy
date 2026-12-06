@@ -234,6 +234,18 @@
           "sound": { "source": "system", "value": "Tink", "volume": 0.7 },
           "action": { "type": "hotkey", "key": "n", "modifiers": ["cmd"] },
           "onRelease": null
+        },
+        "u0x04": {
+          "label": "Voice: Hold ⌘⇧Space",
+          "sound": { "source": "system", "value": "Ping", "volume": 0.7 },
+          "action": { "type": "hotkey", "key": "space", "modifiers": ["cmd", "shift"], "mode": "hold" },
+          "onRelease": null
+        },
+        "u0x1a": {
+          "label": "Voice: Release",
+          "sound": { "source": "system", "value": "Pop", "volume": 0.7 },
+          "action": { "type": "hotkey", "key": "space", "modifiers": ["cmd", "shift"], "mode": "release" },
+          "onRelease": null
         }
       }
     },
@@ -247,6 +259,18 @@
           "sound": { "source": "system", "value": "Tink", "volume": 0.7 },
           "action": { "type": "hotkey", "key": "l", "modifiers": ["cmd"] },
           "onRelease": null
+        },
+        "u0x04": {
+          "label": "Voice: Start",
+          "sound": { "source": "system", "value": "Ping", "volume": 0.7 },
+          "action": { "type": "hotkey", "key": "space", "modifiers": ["cmd", "shift"], "mode": "tap" },
+          "onRelease": null
+        },
+        "u0x1a": {
+          "label": "Voice: Stop",
+          "sound": { "source": "system", "value": "Pop", "volume": 0.7 },
+          "action": { "type": "hotkey", "key": "space", "modifiers": ["cmd", "shift"], "mode": "tap" },
+          "onRelease": null
         }
       }
     },
@@ -259,6 +283,18 @@
           "label": "Send / Approve",
           "sound": { "source": "system", "value": "Glass", "volume": 0.65 },
           "action": { "type": "hotkey", "key": "enter", "modifiers": [] },
+          "onRelease": null
+        },
+        "u0x04": {
+          "label": "Voice: Hold ⌘D",
+          "sound": { "source": "system", "value": "Ping", "volume": 0.7 },
+          "action": { "type": "hotkey", "key": "d", "modifiers": ["cmd"], "mode": "hold" },
+          "onRelease": null
+        },
+        "u0x1a": {
+          "label": "Voice: Release ⌘D",
+          "sound": { "source": "system", "value": "Pop", "volume": 0.7 },
+          "action": { "type": "hotkey", "key": "d", "modifiers": ["cmd"], "mode": "release" },
           "onRelease": null
         }
       }

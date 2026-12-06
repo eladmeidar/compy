@@ -17,11 +17,14 @@ export interface SoundConfig {
   volume?: number;
 }
 
+export type HotkeyMode = "tap" | "hold" | "release";
+
 export type Action =
   | {
       type: "hotkey";
       key: string;
       modifiers: ModifierKey[];
+      mode?: HotkeyMode;
     }
   | {
       type: "prompt";
@@ -181,7 +184,7 @@ export type NativeInboundEvent =
 export type NativeOutboundCommand =
   | { type: "check_permissions" }
   | { type: "request_permissions"; pane: "inputMonitoring" | "accessibility" | "both" }
-  | { type: "send_hotkey"; id: string; key: string; modifiers: ModifierKey[] }
+  | { type: "send_hotkey"; id: string; key: string; modifiers: ModifierKey[]; mode?: HotkeyMode }
   | {
       type: "paste_text";
       id: string;

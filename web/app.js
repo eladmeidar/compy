@@ -309,7 +309,7 @@
   function defaultActionForType(type) {
     switch (type) {
       case "hotkey":
-        return { type: "hotkey", key: "enter", modifiers: ["cmd"] };
+        return { type: "hotkey", key: "enter", modifiers: ["cmd"], mode: "tap" };
       case "prompt":
         return { type: "prompt", text: "", pressEnter: true };
       case "focus_app":
@@ -339,7 +339,10 @@
         const modMap = { cmd: "\u2318", ctrl: "\u2303", opt: "\u2325", shift: "\u21E7" };
         const mods = (action.modifiers || []).map((m) => modMap[m] || m).join("");
         const keyLabel = (action.key || "").toUpperCase();
-        return `${mods}${keyLabel || "?"}`;
+        const combo = `${mods}${keyLabel || "?"}`;
+        if (action.mode === "hold") return `Hold ${combo}`;
+        if (action.mode === "release") return `Release ${combo}`;
+        return combo;
       }
       case "prompt": {
         const snippet = (action.text || "").trim().replace(/\s+/g, " ");
@@ -2251,6 +2254,34 @@
     modField.appendChild(modLabel);
     modField.appendChild(pills);
     container.appendChild(modField);
+
+    // Press Mode (Tap / Hold Down / Release — ideal for push-to-talk voice hotkeys!)
+    const modeField = document.createElement("div");
+    modeField.className = "field";
+    modeField.style.marginTop = "9px";
+    const modeLabel = document.createElement("label");
+    modeLabel.textContent = "Press Mode";
+    const modeSel = document.createElement("select");
+    const modes = [
+      { id: "tap", label: "Tap (press & release immediately)" },
+      { id: "hold", label: "Hold Down (keep key held — e.g. Phone Up for voice)" },
+      { id: "release", label: "Release (let go of held key — e.g. Phone Down)" },
+    ];
+    const currentMode = action.mode || "tap";
+    for (const m of modes) {
+      const opt = document.createElement("option");
+      opt.value = m.id;
+      opt.textContent = m.label;
+      if (currentMode === m.id) opt.selected = true;
+      modeSel.appendChild(opt);
+    }
+    modeSel.addEventListener("change", () => {
+      action.mode = modeSel.value;
+      onChange(action);
+    });
+    modeField.appendChild(modeLabel);
+    modeField.appendChild(modeSel);
+    container.appendChild(modeField);
   }
 
   function renderPromptFields(container, action, onChange) {
@@ -2874,12 +2905,15 @@
   function cleanAction(a) {
     if (!a || !a.type) return defaultActionForType("hotkey");
     switch (a.type) {
-      case "hotkey":
-        return {
+      case "hotkey": {
+        const out = {
           type: "hotkey",
           key: String(a.key || "").trim().toLowerCase(),
           modifiers: Array.isArray(a.modifiers) ? [...a.modifiers] : [],
         };
+        if (a.mode === "hold" || a.mode === "release") out.mode = a.mode;
+        return out;
+      }
       case "prompt":
         return {
           type: "prompt",

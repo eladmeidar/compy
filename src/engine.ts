@@ -109,7 +109,10 @@ export function summarizeAction(action: Action): string {
   switch (action.type) {
     case "hotkey": {
       const mods = action.modifiers.map((m) => m.toUpperCase()).join("+");
-      return mods ? `${mods}+${action.key.toUpperCase()}` : action.key.toUpperCase();
+      const combo = mods ? `${mods}+${action.key.toUpperCase()}` : action.key.toUpperCase();
+      if (action.mode === "hold") return `Hold ${combo}`;
+      if (action.mode === "release") return `Release ${combo}`;
+      return combo;
     }
     case "prompt": {
       const snippet = action.text.replace(/\s+/g, " ").trim().slice(0, 36);
@@ -507,17 +510,24 @@ export class CompyEngine {
     action: Action,
     sound?: SoundConfig | null,
   ): Promise<{ ok: boolean; output?: string; error?: string }> {
-    return this.triggerBinding(action, sound ?? null, {
+    const res = await this.triggerBinding(action, sound ?? null, {
       kind: "action",
       buttonLabel: "Web UI Test",
       layerId: this.getEffectiveLayerId(),
     });
+    // Safety net: when testing a "hold" hotkey from the Web UI, auto-release after 1s so keys never stick
+    if (res.ok && action.type === "hotkey" && action.mode === "hold") {
+      setTimeout(() => {
+        void this.bridge.sendHotkey(action.key, action.modifiers, "release");
+      }, 1000);
+    }
+    return res;
   }
 
   async executeAction(action: Action): Promise<{ ok: boolean; output?: string; error?: string }> {
     switch (action.type) {
       case "hotkey":
-        return this.bridge.sendHotkey(action.key, action.modifiers);
+        return this.bridge.sendHotkey(action.key, action.modifiers, action.mode ?? "tap");
       case "prompt":
         return this.bridge.pasteText(action.text, action.pressEnter);
       case "focus_app": {

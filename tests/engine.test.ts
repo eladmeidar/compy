@@ -6,7 +6,7 @@ import { ConfigStore } from "../src/config";
 import { buildGrokBotUrl, CompyEngine, parseGrokBotAgentId, type ShellResult } from "../src/engine";
 import type { NativeBridge } from "../src/hid-bridge";
 import type { SoundPlayer } from "../src/sound";
-import type { ModifierKey, NativeInboundEvent, SoundConfig, WsServerMessage } from "../src/types";
+import type { HotkeyMode, ModifierKey, NativeInboundEvent, SoundConfig, WsServerMessage } from "../src/types";
 
 const tempDirs: string[] = [];
 
@@ -38,8 +38,8 @@ class MockBridge implements NativeBridge {
   requestPermissions(pane: "inputMonitoring" | "accessibility" | "both"): void {
     this.calls.push({ method: "requestPermissions", args: [pane] });
   }
-  async sendHotkey(key: string, modifiers: ModifierKey[]) {
-    this.calls.push({ method: "sendHotkey", args: [key, modifiers] });
+  async sendHotkey(key: string, modifiers: ModifierKey[], mode: HotkeyMode = "tap") {
+    this.calls.push({ method: "sendHotkey", args: mode === "tap" ? [key, modifiers] : [key, modifiers, mode] });
     return { ok: true };
   }
   async pasteText(text: string, pressEnter: boolean) {
@@ -253,5 +253,29 @@ describe("CompyEngine", () => {
     expect(buildGrokBotUrl("bot_xyz99", "summarize my inbox")).toBe(
       "grokbot://app/v1/prompt?id=bot_xyz99&text=summarize%20my%20inbox",
     );
+  });
+
+  test("supports hold and release hotkey modes for push-to-talk phone handset", async () => {
+    const { store, bridge, engine } = setup();
+    store.setMapping("grokbot", "u0x04", {
+      label: "Voice Hold",
+      action: { type: "hotkey", key: "d", modifiers: ["cmd"], mode: "hold" },
+    });
+    store.setMapping("grokbot", "u0x1a", {
+      label: "Voice Release",
+      action: { type: "hotkey", key: "d", modifiers: ["cmd"], mode: "release" },
+    });
+    bridge.emit({ type: "frontmost_app", bundleId: "com.anysphere.sand", name: "Grok Bot" });
+
+    // Pick up phone (u0x04)
+    await engine.handleHidReport([0, 0, 0x04, 0, 0, 0, 0, 0], 1000);
+    await engine.handleHidReport([0, 0, 0, 0, 0, 0, 0, 0], 1020);
+    // Hang up phone (u0x1a)
+    await engine.handleHidReport([0, 0, 0x1a, 0, 0, 0, 0, 0], 3000);
+
+    expect(bridge.calls).toEqual([
+      { method: "sendHotkey", args: ["d", ["cmd"], "hold"] },
+      { method: "sendHotkey", args: ["d", ["cmd"], "release"] },
+    ]);
   });
 });
