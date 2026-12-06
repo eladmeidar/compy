@@ -304,19 +304,21 @@ private func modifierKeyCodes(_ modifiers: [String]) -> [CGKeyCode] {
     return codes
 }
 
-private func postKeyStroke(keyCode: CGKeyCode, flags: CGEventFlags) -> Bool {
-    guard let keyDown = CGEvent(keyboardEventSource: nil, virtualKey: keyCode, keyDown: true),
-          let keyUp = CGEvent(keyboardEventSource: nil, virtualKey: keyCode, keyDown: false) else {
+private func postKeyStroke(keyCode: CGKeyCode, modifiers: [String]) -> Bool {
+    guard postKeyHold(keyCode: keyCode, modifiers: modifiers) else {
         return false
     }
-    keyDown.flags = flags
-    keyUp.flags = flags
-    keyDown.setIntegerValueField(.eventSourceUserData, value: COMPY_SYNTHETIC_MAGIC)
-    keyUp.setIntegerValueField(.eventSourceUserData, value: COMPY_SYNTHETIC_MAGIC)
-    keyDown.post(tap: .cghidEventTap)
-    usleep(3_000)
-    keyUp.post(tap: .cghidEventTap)
-    return true
+    usleep(18_000)
+    return postKeyRelease(keyCode: keyCode, modifiers: modifiers)
+}
+
+private func postKeyStroke(keyCode: CGKeyCode, flags: CGEventFlags) -> Bool {
+    var mods: [String] = []
+    if flags.contains(.maskCommand) { mods.append("cmd") }
+    if flags.contains(.maskControl) { mods.append("ctrl") }
+    if flags.contains(.maskAlternate) { mods.append("opt") }
+    if flags.contains(.maskShift) { mods.append("shift") }
+    return postKeyStroke(keyCode: keyCode, modifiers: mods)
 }
 
 private func postKeyHold(keyCode: CGKeyCode, modifiers: [String]) -> Bool {
@@ -1094,8 +1096,7 @@ final class CompyBridge: @unchecked Sendable {
                 releaseAllHeldKeys()
             }
         } else {
-            let flags = buildModifierFlags(modifiers)
-            ok = postKeyStroke(keyCode: keyCode, flags: flags)
+            ok = postKeyStroke(keyCode: keyCode, modifiers: modifiers)
         }
 
         if ok {

@@ -236,9 +236,9 @@
           "onRelease": null
         },
         "u0x04": {
-          "label": "Voice: Start (⌘I)",
+          "label": "Voice: Start (⌘⇧M)",
           "sound": null,
-          "action": { "type": "hotkey", "key": "i", "modifiers": ["cmd"], "mode": "tap" },
+          "action": { "type": "hotkey", "key": "m", "modifiers": ["cmd", "shift"], "mode": "tap" },
           "onRelease": null
         },
         "u0x1a": {
@@ -247,8 +247,8 @@
           "action": {
             "type": "sequence",
             "steps": [
-              { "action": { "type": "hotkey", "key": "i", "modifiers": ["cmd"], "mode": "tap" }, "delayMs": 0 },
-              { "action": { "type": "hotkey", "key": "enter", "modifiers": [] }, "delayMs": 750 }
+              { "action": { "type": "hotkey", "key": "m", "modifiers": ["cmd", "shift"], "mode": "tap" }, "delayMs": 0 },
+              { "action": { "type": "hotkey", "key": "enter", "modifiers": [] }, "delayMs": 800 }
             ]
           },
           "onRelease": null
@@ -267,9 +267,9 @@
           "onRelease": null
         },
         "u0x04": {
-          "label": "Voice: Start",
+          "label": "Voice: Start (⌃M)",
           "sound": null,
-          "action": { "type": "hotkey", "key": "space", "modifiers": ["cmd", "shift"], "mode": "tap" },
+          "action": { "type": "hotkey", "key": "m", "modifiers": ["ctrl"], "mode": "tap" },
           "onRelease": null
         },
         "u0x1a": {
@@ -278,8 +278,8 @@
           "action": {
             "type": "sequence",
             "steps": [
-              { "action": { "type": "hotkey", "key": "space", "modifiers": ["cmd", "shift"], "mode": "tap" }, "delayMs": 0 },
-              { "action": { "type": "hotkey", "key": "enter", "modifiers": [] }, "delayMs": 750 }
+              { "action": { "type": "hotkey", "key": "m", "modifiers": ["ctrl"], "mode": "tap" }, "delayMs": 0 },
+              { "action": { "type": "hotkey", "key": "enter", "modifiers": [] }, "delayMs": 800 }
             ]
           },
           "onRelease": null
