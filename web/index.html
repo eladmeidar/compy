@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COMPY — COMFY-5 AI Agent Console</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111318'/%3E%3Crect x='4' y='4' width='11' height='11' rx='3' fill='%23ef4444'/%3E%3Crect x='17' y='4' width='11' height='11' rx='3' fill='%23eab308'/%3E%3Crect x='4' y='17' width='11' height='11' rx='3' fill='%233b82f6'/%3E%3Crect x='17' y='17' width='11' height='11' rx='3' fill='%2322c55e'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Status Bar -->
+    <header class="topbar" id="topbar">
+      <div class="topbar-left">
+        <div class="brand" title="COMPY — COMFY-5 USB Hardware Controller">
+          <span class="brand-mark" aria-hidden="true">
+            <span class="bm-k bm-r"></span>
+            <span class="bm-k bm-y"></span>
+            <span class="bm-k bm-b"></span>
+            <span class="bm-k bm-g"></span>
+          </span>
+          <span class="brand-title">COMPY</span>
+          <span class="ws-dot" id="ws-status-dot" title="WebSocket connecting..."></span>
+        </div>
+
+        <div class="status-divider"></div>
+
+        <div class="usb-badge status-disconnected" id="usb-badge" title="USB Device Status">
+          <span class="status-dot" id="usb-dot"></span>
+          <span class="usb-label" id="usb-label">Connecting...</span>
+        </div>
+
+        <div class="layer-live-pill" id="live-layer-pill" title="Active Frontmost App & Effective Layer">
+          <span class="layer-live-mode" id="live-layer-mode">AUTO</span>
+          <span class="layer-live-name" id="live-layer-name">Global</span>
+          <span class="layer-live-app" id="live-app-name"></span>
+          <button type="button" class="btn-chip-unpin hidden" id="btn-top-unpin" title="Unpin layer and return to Auto">
+            Unpin &times;
+          </button>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button type="button" class="btn btn-record" id="btn-record-toggle" aria-pressed="false">
+          <span class="rec-dot"></span>
+          <span id="btn-record-label">Record Buttons</span>
+        </button>
+
+        <button type="button" class="btn btn-pause" id="btn-pause-toggle" aria-pressed="false">
+          <span class="pause-icon" id="pause-icon">&#10074;&#10074;</span>
+          <span id="btn-pause-label">Pause</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- macOS Permission Banner (shown when Input Monitoring / Accessibility needed) -->
+    <section class="permission-banner hidden" id="permission-banner" role="alert">
+      <div class="permission-banner-main">
+        <div class="permission-icon" aria-hidden="true">!</div>
+        <div class="permission-copy">
+          <div class="permission-title-row">
+            <strong>macOS Permissions Required</strong>
+            <span class="perm-pill" id="perm-pill-im">Input Monitoring: ?</span>
+            <span class="perm-pill" id="perm-pill-ax">Accessibility: ?</span>
+          </div>
+          <p class="permission-desc" id="permission-desc">
+            Open <strong>System Settings &rarr; Privacy &amp; Security</strong> and enable
+            <strong>Input Monitoring</strong> (to exclusively seize COMFY-5) and
+            <strong>Accessibility</strong> (to send hotkeys &amp; paste prompts) for your terminal / Bun / <code>compy-hid</code>.
+          </p>
+          <div class="permission-error-detail hidden" id="permission-error-detail"></div>
+        </div>
+      </div>
+      <div class="permission-actions">
+        <button type="button" class="btn btn-sm btn-ghost" id="btn-open-im">
+          Open Input Monitoring
+        </button>
+        <button type="button" class="btn btn-sm btn-ghost" id="btn-open-ax">
+          Open Accessibility
+        </button>
+        <button type="button" class="btn btn-sm btn-amber" id="btn-recheck-perms">
+          Re-check Permissions
+        </button>
+      </div>
+    </section>
+
+    <!-- Interactive Record Mode Drawer -->
+    <section class="record-drawer hidden" id="record-drawer" aria-label="Button Record Mode">
+      <div class="record-drawer-header">
+        <div class="record-status-group">
+          <span class="record-radar" aria-hidden="true"></span>
+          <div>
+            <div class="record-title">RECORD MODE ACTIVE <span class="record-safe-pill">Actions Suspended</span></div>
+            <div class="record-subtitle">Press any physical button, lift the phone handset, or spin the roller on your COMFY-5.</div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-sm btn-ghost" id="btn-stop-record">Done Recording</button>
+      </div>
+
+      <div class="record-drawer-body">
+        <!-- Left: Live Capture State & Raw Stream -->
+        <div class="record-capture-col">
+          <div class="record-waiting" id="record-waiting">
+            <div class="waiting-pulse"></div>
+            <div class="waiting-text">Listening for COMFY-5 HID reports...</div>
+            <div class="waiting-hint">Press any colored key, piano key, character, roller, or lift the phone.</div>
+          </div>
+
+          <div class="record-captured hidden" id="record-captured">
+            <div class="captured-top-row">
+              <span class="captured-status-badge" id="rec-status-badge">NEW BUTTON</span>
+              <span class="captured-kind-badge" id="rec-kind-badge">PRESS</span>
+              <button type="button" class="btn btn-xs btn-ghost hidden" id="btn-rec-jump-mapping">Edit Mapping &rarr;</button>
+            </div>
+            <div class="captured-sig-grid">
+              <div class="sig-box">
+                <span class="sig-label">Canonical Key ID</span>
+                <code class="sig-val" id="rec-key-id">-</code>
+              </div>
+              <div class="sig-box">
+                <span class="sig-label">Raw 8-Byte HID</span>
+                <code class="sig-val sig-hex" id="rec-raw-hex">-</code>
+              </div>
+            </div>
+          </div>
+
+          <div class="record-stream-wrap">
+            <div class="record-stream-title">Recent Raw Signals</div>
+            <div class="record-stream-list" id="record-stream-list">
+              <div class="stream-empty">No signals received yet</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Quick-Save Button Form -->
+        <form class="record-form" id="record-form" autocomplete="off">
+          <div class="record-form-grid">
+            <div class="field field-span-2">
+              <label for="rec-input-label">Button Label</label>
+              <input type="text" id="rec-input-label" placeholder="e.g. Red Telephone, Sun, Roller Up" required />
+            </div>
+
+            <div class="field">
+              <label>Hardware Type</label>
+              <div class="segmented" id="rec-type-group" role="radiogroup" aria-label="Hardware Type">
+                <button type="button" class="seg-btn active" data-type="button">Button</button>
+                <button type="button" class="seg-btn" data-type="switch">Switch</button>
+                <button type="button" class="seg-btn" data-type="roller">Roller</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="rec-input-group">Category Group</label>
+              <select id="rec-input-group">
+                <option value="colors">Colors</option>
+                <option value="characters">Characters</option>
+                <option value="piano">Piano</option>
+                <option value="phone">Phone</option>
+                <option value="roller">Roller</option>
+                <option value="special">Special</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="rec-input-cooldown">Cooldown (ms)</label>
+              <input type="number" id="rec-input-cooldown" min="0" max="10000" step="25" value="0" />
+            </div>
+
+            <div class="field hidden" id="rec-roller-group-wrap">
+              <label for="rec-input-rollergroup">Roller Pair Group (optional)</label>
+              <input type="text" id="rec-input-rollergroup" placeholder="e.g. main-wheel" />
+            </div>
+
+            <div class="field field-span-2">
+              <label>Comfy Color Accent</label>
+              <div class="color-picker-row">
+                <div class="swatch-row" id="rec-swatches"></div>
+                <input type="color" id="rec-input-color" class="color-input-native" value="#ef4444" title="Custom color" />
+              </div>
+            </div>
+          </div>
+
+          <div class="record-form-actions">
+            <span class="record-form-hint" id="rec-form-hint">Press a key on the COMFY-5 first</span>
+            <button type="submit" class="btn btn-primary" id="btn-rec-save" disabled>
+              Save Button &amp; Continue
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Main 2-Column Workspace -->
+    <main class="workspace">
+      <!-- Left Column: Layer Bar + Visual Button Pad -->
+      <section class="pad-column">
+        <!-- Layer Tabs & Controls -->
+        <div class="layer-bar">
+          <div class="layer-tabs" id="layer-tabs" role="tablist" aria-label="Mapping Layers"></div>
+          <div class="layer-bar-actions">
+            <button type="button" class="btn btn-xs btn-ghost" id="btn-layer-pin" title="Pin this layer as active">
+              Pin Layer
+            </button>
+            <button type="button" class="btn btn-xs btn-ghost hidden" id="btn-layer-edit" title="Edit layer settings">
+              Edit
+            </button>
+            <button type="button" class="btn btn-xs btn-danger-ghost hidden" id="btn-layer-delete" title="Delete custom layer">
+              Delete
+            </button>
+            <button type="button" class="btn btn-xs btn-secondary" id="btn-layer-new">
+              + Layer
+            </button>
+          </div>
+        </div>
+
+        <div class="layer-meta-strip" id="layer-meta-strip"></div>
+
+        <!-- Visual Button Pad -->
+        <div class="pad-scroll" id="button-pad-container">
+          <!-- Rendered dynamically by app.js -->
+        </div>
+      </section>
+
+      <!-- Right Column: Inspector + Live Activity Log -->
+      <aside class="right-column">
+        <!-- Mobile / Compact Tab Switcher -->
+        <div class="right-mode-tabs">
+          <button type="button" class="right-tab active" data-pane="inspector" id="tab-inspector">Inspector</button>
+          <button type="button" class="right-tab" data-pane="activity" id="tab-activity">
+            Activity <span class="tab-count" id="activity-count-badge">0</span>
+          </button>
+        </div>
+
+        <!-- Inspector Panel -->
+        <section class="inspector-panel" id="inspector-panel" aria-label="Button and Mapping Inspector">
+          <div class="inspector-empty" id="inspector-empty">
+            <div class="empty-keycap-icon" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </div>
+            <h3>Select a Button</h3>
+            <p>Click any Comfy button tile on the left to configure its action, sound effect, and release trigger for the selected layer.</p>
+          </div>
+
+          <div class="inspector-content hidden" id="inspector-content">
+            <!-- Hardware Button Header -->
+            <div class="insp-header" id="insp-header"></div>
+
+            <!-- Collapsible Hardware Properties Editor -->
+            <form class="hw-edit-drawer hidden" id="hw-edit-form" autocomplete="off">
+              <div class="hw-edit-grid">
+                <div class="field field-span-2">
+                  <label for="hw-label">Label</label>
+                  <input type="text" id="hw-label" required />
+                </div>
+                <div class="field">
+                  <label for="hw-type">Type</label>
+                  <select id="hw-type">
+                    <option value="button">Button (Momentary)</option>
+                    <option value="switch">Switch (Press &amp; Release)</option>
+                    <option value="roller">Roller (Throttled Wheel)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="hw-group">Group</label>
+                  <select id="hw-group">
+                    <option value="colors">Colors</option>
+                    <option value="characters">Characters</option>
+                    <option value="piano">Piano</option>
+                    <option value="phone">Phone</option>
+                    <option value="roller">Roller</option>
+                    <option value="special">Special</option>
+                    <option value="other">Other</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="hw-cooldown">Cooldown (ms)</label>
+                  <input type="number" id="hw-cooldown" min="0" max="10000" step="25" />
+                </div>
+                <div class="field">
+                  <label for="hw-rollergroup">Roller Group</label>
+                  <input type="text" id="hw-rollergroup" placeholder="optional" />
+                </div>
+                <div class="field field-span-2">
+                  <label>Color</label>
+                  <div class="color-picker-row">
+                    <div class="swatch-row" id="hw-swatches"></div>
+                    <input type="color" id="hw-color" class="color-input-native" />
+                  </div>
+                </div>
+              </div>
+              <div class="hw-edit-footer">
+                <button type="button" class="btn btn-xs btn-danger-ghost" id="btn-hw-delete">Delete Button</button>
+                <div class="hw-edit-footer-right">
+                  <button type="button" class="btn btn-xs btn-ghost" id="btn-hw-cancel">Cancel</button>
+                  <button type="submit" class="btn btn-xs btn-primary">Save Hardware</button>
+                </div>
+              </div>
+            </form>
+
+            <!-- Layer Context Banner -->
+            <div class="insp-layer-context" id="insp-layer-context"></div>
+
+            <!-- Quick Presets -->
+            <div class="insp-section">
+              <div class="insp-section-header">
+                <span class="insp-section-title">Quick Agent Presets</span>
+              </div>
+              <div class="presets-bar" id="presets-bar"></div>
+            </div>
+
+            <!-- Mapping Label -->
+            <div class="insp-section">
+              <div class="field">
+                <label for="map-label-input">Mapping Display Label <span class="label-opt">(optional, shown on tile)</span></label>
+                <input type="text" id="map-label-input" placeholder="e.g. Approve, Stop Agent, Run Tests" />
+              </div>
+            </div>
+
+            <!-- Primary On-Press Action -->
+            <div class="insp-section">
+              <div class="insp-section-header">
+                <span class="insp-section-title">On Press Action</span>
+                <span class="dirty-badge hidden" id="mapping-dirty-badge">Unsaved</span>
+              </div>
+              <div id="primary-action-editor"></div>
+            </div>
+
+            <!-- Primary Sound Effect -->
+            <div class="insp-section">
+              <div class="insp-section-header">
+                <span class="insp-section-title">Sound Effect</span>
+              </div>
+              <div id="primary-sound-editor"></div>
+            </div>
+
+            <!-- On-Release Action (Switch support) -->
+            <div class="insp-section release-section" id="release-section">
+              <div class="insp-section-header release-header">
+                <label class="checkbox-label release-toggle-label">
+                  <input type="checkbox" id="release-enabled-checkbox" />
+                  <span>On-Release Action</span>
+                  <span class="switch-hint-pill hidden" id="release-switch-badge">Switch Control</span>
+                </label>
+                <button type="button" class="btn btn-xs btn-ghost hidden" id="btn-test-release">Test Release</button>
+              </div>
+              <div class="release-body hidden" id="release-body">
+                <div id="release-action-editor"></div>
+                <div class="release-sound-wrap">
+                  <div class="sub-section-label">Release Sound Effect</div>
+                  <div id="release-sound-editor"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Test Output Preview (if shell/action returns output or error) -->
+            <div class="test-result-box hidden" id="test-result-box"></div>
+
+            <!-- Mapping Action Footer -->
+            <div class="insp-footer">
+              <button type="button" class="btn btn-sm btn-danger-ghost" id="btn-map-clear" title="Clear mapping on this layer">
+                Clear Override
+              </button>
+              <div class="insp-footer-right">
+                <button type="button" class="btn btn-sm btn-secondary" id="btn-map-test">
+                  Test Action
+                </button>
+                <button type="button" class="btn btn-sm btn-primary" id="btn-map-save">
+                  Save Mapping
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Live Activity Log -->
+        <section class="activity-panel" id="activity-panel" aria-label="Live Activity Log">
+          <div class="activity-header">
+            <div class="activity-header-left">
+              <span class="activity-live-dot"></span>
+              <span class="activity-title">Live Activity</span>
+              <span class="activity-count" id="activity-count">0</span>
+            </div>
+            <div class="activity-header-right">
+              <button type="button" class="btn btn-xs btn-ghost" id="btn-activity-toggle-size" title="Expand/Collapse Activity Log">
+                Expand
+              </button>
+              <button type="button" class="btn btn-xs btn-ghost" id="btn-activity-clear">Clear</button>
+            </div>
+          </div>
+          <div class="activity-list" id="activity-list">
+            <div class="activity-empty">No activity yet. Press a Comfy button or test an action.</div>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Layer Create / Edit Modal -->
+  <div class="modal-backdrop hidden" id="layer-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="layer-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="layer-modal-title">New Layer</h3>
+        <button type="button" class="modal-close" id="btn-layer-modal-close" aria-label="Close">&times;</button>
+      </div>
+      <form id="layer-modal-form" autocomplete="off">
+        <div class="modal-body">
+          <div class="field">
+            <label for="layer-name-input">Layer Name</label>
+            <input type="text" id="layer-name-input" placeholder="e.g. Terminal, Chrome, Claude Code" required />
+          </div>
+          <div class="field">
+            <label for="layer-bundle-input">macOS App Bundle ID <span class="label-opt">(optional — leave blank for manual/pinned layer)</span></label>
+            <input type="text" id="layer-bundle-input" placeholder="e.g. com.apple.Terminal" />
+            <div class="bundle-quick-row">
+              <button type="button" class="mini-chip" data-bundle="com.exafunction.windsurf" data-name="Devin">Devin</button>
+              <button type="button" class="mini-chip" data-bundle="com.anysphere.sand" data-name="Grok Bot">Grok Bot</button>
+              <button type="button" class="mini-chip" data-bundle="com.todesktop.230313mzl4w4u92" data-name="Cursor">Cursor</button>
+              <button type="button" class="mini-chip" data-bundle="com.googlecode.iterm2" data-name="iTerm2">iTerm2</button>
+              <button type="button" class="mini-chip" data-bundle="com.mitchellh.ghostty" data-name="Ghostty">Ghostty</button>
+              <button type="button" class="mini-chip" id="btn-use-frontmost-app" data-bundle="">Use Active App</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>Layer Accent Color</label>
+            <div class="color-picker-row">
+              <div class="swatch-row" id="layer-swatches"></div>
+              <input type="color" id="layer-color-input" class="color-input-native" value="#3b82f6" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-sm btn-ghost" id="btn-layer-modal-cancel">Cancel</button>
+          <button type="submit" class="btn btn-sm btn-primary" id="btn-layer-modal-submit">Create Layer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification Stack -->
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "name": "compy",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:native": "swiftc -O -framework IOKit -framework CoreGraphics -framework AppKit -framework ApplicationServices native/compy-hid.swift -o native/compy-hid",
+    "start": "bun run src/index.ts",
+    "dev": "bun --watch run src/index.ts",
+    "test": "bun test",
+    "typecheck": "bun x tsc --noEmit",
+    "service:install": "bun run src/index.ts service install",
+    "service:uninstall": "bun run src/index.ts service uninstall"
+  },
+  "devDependencies": {
+    "@types/bun": "1.2.15",
+    "typescript": "5.8.3"
+  }
+}
