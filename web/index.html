@@ -428,16 +428,17 @@
             <input type="text" id="layer-name-input" placeholder="e.g. Terminal, Chrome, Claude Code" required />
           </div>
           <div class="field">
-            <label for="layer-bundle-input">macOS App Bundle ID <span class="label-opt">(optional — leave blank for manual/pinned layer)</span></label>
-            <input type="text" id="layer-bundle-input" placeholder="e.g. com.apple.Terminal" />
+            <label for="layer-app-select">macOS App <span class="label-opt">(auto-activates layer when focused)</span></label>
+            <select id="layer-app-select">
+              <option value="">None (manual / pinned layer)</option>
+            </select>
             <div class="bundle-quick-row">
-              <button type="button" class="mini-chip" data-bundle="com.exafunction.windsurf" data-name="Devin">Devin</button>
-              <button type="button" class="mini-chip" data-bundle="com.anysphere.sand" data-name="Grok Bot">Grok Bot</button>
-              <button type="button" class="mini-chip" data-bundle="com.todesktop.230313mzl4w4u92" data-name="Cursor">Cursor</button>
-              <button type="button" class="mini-chip" data-bundle="com.googlecode.iterm2" data-name="iTerm2">iTerm2</button>
-              <button type="button" class="mini-chip" data-bundle="com.mitchellh.ghostty" data-name="Ghostty">Ghostty</button>
               <button type="button" class="mini-chip" id="btn-use-frontmost-app" data-bundle="">Use Active App</button>
             </div>
+            <details class="pw-advanced" style="margin-top:6px;">
+              <summary>Or enter custom app name / bundle ID</summary>
+              <input type="text" id="layer-bundle-input" placeholder="e.g. Slack or com.apple.Terminal" style="margin-top:6px;" />
+            </details>
           </div>
           <div class="field">
             <label>Layer Accent Color</label>

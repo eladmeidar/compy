@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { basename, join } from "node:path";
 import type { ServerWebSocket } from "bun";
+import { listInstalledApps } from "./apps";
 import type { ConfigStore } from "./config";
 import type { CompyEngine } from "./engine";
 import type { SoundPlayer } from "./sound";
@@ -204,6 +205,11 @@ async function handleApi(
 
   if (method === "GET" && pathname === "/api/sounds") {
     return jsonResponse(soundPlayer.catalog());
+  }
+
+  if (method === "GET" && pathname === "/api/apps") {
+    const refresh = new URL(req.url).searchParams.get("refresh") === "1";
+    return jsonResponse({ apps: listInstalledApps(refresh) });
   }
 
   if (method === "POST" && pathname === "/api/mode") {

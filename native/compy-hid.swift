@@ -914,10 +914,12 @@ final class CompyBridge: @unchecked Sendable {
     // MARK: Command Handlers
 
     private func handleFocusApp(id: String, bundleId: String) {
-        let running = NSRunningApplication.runningApplications(withBundleIdentifier: bundleId)
-            .filter { !$0.isTerminated }
+        let query = bundleId.trimmingCharacters(in: .whitespacesAndNewlines)
 
-        if let app = running.first {
+        // 1. Try matching running app by bundle ID
+        let runningById = NSRunningApplication.runningApplications(withBundleIdentifier: query)
+            .filter { !$0.isTerminated }
+        if let app = runningById.first {
             app.unhide()
             if app.activate(options: [.activateAllWindows]) {
                 writer.emit(ActionResultEvent(id: id, ok: true, error: nil))
@@ -925,8 +927,39 @@ final class CompyBridge: @unchecked Sendable {
             }
         }
 
-        guard let appUrl = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleId) else {
-            writer.emit(ActionResultEvent(id: id, ok: false, error: "Application not found for bundleId: \(bundleId)"))
+        // 2. Try matching running app by display name (case-insensitive)
+        let lowerQuery = query.lowercased().replacingOccurrences(of: ".app", with: "")
+        if let app = NSWorkspace.shared.runningApplications.first(where: {
+            !$0.isTerminated && ($0.localizedName?.lowercased() == lowerQuery)
+        }) {
+            app.unhide()
+            if app.activate(options: [.activateAllWindows]) {
+                writer.emit(ActionResultEvent(id: id, ok: true, error: nil))
+                return
+            }
+        }
+
+        // 3. Resolve application URL by bundle ID or by name in standard macOS app folders
+        var resolvedUrl = NSWorkspace.shared.urlForApplication(withBundleIdentifier: query)
+        if resolvedUrl == nil {
+            let appFile = query.hasSuffix(".app") ? query : "\(query).app"
+            let searchDirs = [
+                "/Applications",
+                "\(NSHomeDirectory())/Applications",
+                "/System/Applications",
+                "/System/Applications/Utilities",
+            ]
+            for dir in searchDirs {
+                let candidate = "\(dir)/\(appFile)"
+                if FileManager.default.fileExists(atPath: candidate) {
+                    resolvedUrl = URL(fileURLWithPath: candidate)
+                    break
+                }
+            }
+        }
+
+        guard let appUrl = resolvedUrl else {
+            writer.emit(ActionResultEvent(id: id, ok: false, error: "Application not found: \(query)"))
             return
         }
 

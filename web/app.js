@@ -32,6 +32,87 @@
     { name: "Cursor", bundleId: "com.todesktop.230313mzl4w4u92" },
   ];
 
+  let installedAppsCache = [...APP_PRESETS.map((p) => ({ ...p, featured: true }))];
+
+  function resolveAppDisplayName(bundleIdOrName) {
+    if (!bundleIdOrName) return "(app)";
+    const found = installedAppsCache.find(
+      (a) => a.bundleId === bundleIdOrName || a.name.toLowerCase() === String(bundleIdOrName).toLowerCase()
+    );
+    if (found) return found.name;
+    const preset = APP_PRESETS.find((p) => p.bundleId === bundleIdOrName);
+    return preset ? preset.name : bundleIdOrName;
+  }
+
+  async function loadInstalledApps(forceRefresh = false) {
+    try {
+      const res = await apiRequest("GET", forceRefresh ? "/api/apps?refresh=1" : "/api/apps");
+      if (res && Array.isArray(res.apps) && res.apps.length > 0) {
+        installedAppsCache = res.apps;
+        populateLayerAppSelect();
+        renderButtonPad();
+        if (store.selectedKeyId && !store.mappingDirty) {
+          renderInspector();
+        }
+      }
+    } catch {
+      // Fallback to APP_PRESETS
+    }
+  }
+
+  function populateAppSelectOptions(selectEl, currentValue, includeNoneLabel = null) {
+    selectEl.innerHTML = "";
+    if (includeNoneLabel) {
+      const noneOpt = document.createElement("option");
+      noneOpt.value = "";
+      noneOpt.textContent = includeNoneLabel;
+      if (!currentValue) noneOpt.selected = true;
+      selectEl.appendChild(noneOpt);
+    }
+
+    const featured = installedAppsCache.filter((a) => a.featured);
+    const others = installedAppsCache.filter((a) => !a.featured);
+    let matched = false;
+
+    const addGroup = (label, list) => {
+      if (!list.length) return;
+      const og = document.createElement("optgroup");
+      og.label = label;
+      for (const app of list) {
+        const opt = document.createElement("option");
+        opt.value = app.bundleId;
+        opt.textContent = app.name;
+        if (
+          currentValue &&
+          (app.bundleId === currentValue || app.name.toLowerCase() === currentValue.toLowerCase())
+        ) {
+          opt.selected = true;
+          matched = true;
+        }
+        og.appendChild(opt);
+      }
+      selectEl.appendChild(og);
+    };
+
+    addGroup("Pinned & Dev Apps", featured);
+    addGroup("All Installed Apps", others);
+
+    if (!includeNoneLabel) {
+      const customOpt = document.createElement("option");
+      customOpt.value = "__custom__";
+      customOpt.textContent = "Other (type app name or bundle ID)...";
+      if (!matched) customOpt.selected = true;
+      selectEl.appendChild(customOpt);
+    }
+    return matched;
+  }
+
+  function populateLayerAppSelect(currentBundle = "") {
+    const sel = document.getElementById("layer-app-select");
+    if (!sel) return;
+    populateAppSelectOptions(sel, currentBundle, "None (manual / pinned layer)");
+  }
+
   const COMMON_KEYS = [
     "enter", "esc", "tab", "space", "backspace", "delete",
     "up", "down", "left", "right",
@@ -266,8 +347,7 @@
         return `Prompt: "${short}"${action.pressEnter ? " \u21B5" : ""}`;
       }
       case "focus_app": {
-        const preset = APP_PRESETS.find((p) => p.bundleId === action.bundleId);
-        const name = preset ? preset.name : action.bundleId || "(app)";
+        const name = resolveAppDisplayName(action.bundleId);
         return action.pinLayerId
           ? `Focus ${name} + Pin ${getLayerName(action.pinLayerId)}`
           : `Focus ${name}`;
@@ -2212,30 +2292,35 @@
     const grid = document.createElement("div");
     grid.className = "action-fields-grid";
 
-    // App Preset Dropdown
-    const presetField = document.createElement("div");
-    presetField.className = "field";
-    const presetLbl = document.createElement("label");
-    presetLbl.textContent = "App Preset";
-    const presetSel = document.createElement("select");
-    const matchedPreset = APP_PRESETS.find((p) => p.bundleId === action.bundleId);
+    // Installed Application Dropdown (human names, zero bundle ID memorization)
+    const appField = document.createElement("div");
+    appField.className = "field";
+    const appLbl = document.createElement("label");
+    appLbl.textContent = "Application";
 
-    for (const p of APP_PRESETS) {
-      const opt = document.createElement("option");
-      opt.value = p.bundleId;
-      opt.textContent = p.name;
-      if (matchedPreset && matchedPreset.bundleId === p.bundleId) opt.selected = true;
-      presetSel.appendChild(opt);
-    }
-    const customOpt = document.createElement("option");
-    customOpt.value = "__custom__";
-    customOpt.textContent = "Custom Bundle ID";
-    if (!matchedPreset) customOpt.selected = true;
-    presetSel.appendChild(customOpt);
+    const appRow = document.createElement("div");
+    appRow.className = "sound-controls-row";
+    const appSel = document.createElement("select");
+    const matched = populateAppSelectOptions(appSel, action.bundleId || "");
 
-    presetField.appendChild(presetLbl);
-    presetField.appendChild(presetSel);
-    grid.appendChild(presetField);
+    const refreshBtn = document.createElement("button");
+    refreshBtn.type = "button";
+    refreshBtn.className = "btn btn-xs btn-ghost";
+    refreshBtn.title = "Rescan installed macOS apps";
+    refreshBtn.textContent = "\u21BB";
+    refreshBtn.addEventListener("click", async () => {
+      refreshBtn.disabled = true;
+      await loadInstalledApps(true);
+      populateAppSelectOptions(appSel, action.bundleId || "");
+      refreshBtn.disabled = false;
+      showToast(`Found ${installedAppsCache.length} installed Mac apps`, "info");
+    });
+
+    appRow.appendChild(appSel);
+    appRow.appendChild(refreshBtn);
+    appField.appendChild(appLbl);
+    appField.appendChild(appRow);
+    grid.appendChild(appField);
 
     // Optional pinLayerId selector
     const pinField = document.createElement("div");
@@ -2262,37 +2347,36 @@
     pinField.appendChild(pinSel);
     grid.appendChild(pinField);
 
-    // Bundle ID input
-    const bundleField = document.createElement("div");
-    bundleField.className = "field field-span-2";
-    const bundleLbl = document.createElement("label");
-    bundleLbl.textContent = "macOS Bundle ID";
-    const bundleInput = document.createElement("input");
-    bundleInput.type = "text";
-    bundleInput.className = "mono-input";
-    bundleInput.placeholder = "com.exafunction.windsurf";
-    bundleInput.value = action.bundleId || "";
+    // Custom app name or bundle ID (only shown when "Other..." is picked)
+    const customField = document.createElement("div");
+    customField.className = `field field-span-2${matched ? " hidden" : ""}`;
+    const customLbl = document.createElement("label");
+    customLbl.textContent = "App Name or Bundle ID";
+    const customInput = document.createElement("input");
+    customInput.type = "text";
+    customInput.placeholder = "e.g. Slack, Spotify, Arc, or com.apple.Terminal";
+    customInput.value = action.bundleId || "";
 
-    presetSel.addEventListener("change", () => {
-      if (presetSel.value !== "__custom__") {
-        bundleInput.value = presetSel.value;
-        action.bundleId = presetSel.value;
+    appSel.addEventListener("change", () => {
+      if (appSel.value !== "__custom__") {
+        customField.classList.add("hidden");
+        customInput.value = appSel.value;
+        action.bundleId = appSel.value;
         onChange(action);
       } else {
-        bundleInput.focus();
+        customField.classList.remove("hidden");
+        customInput.focus();
       }
     });
 
-    bundleInput.addEventListener("input", () => {
-      action.bundleId = bundleInput.value.trim();
-      const m = APP_PRESETS.find((p) => p.bundleId === action.bundleId);
-      presetSel.value = m ? m.bundleId : "__custom__";
+    customInput.addEventListener("input", () => {
+      action.bundleId = customInput.value.trim();
       onChange(action);
     });
 
-    bundleField.appendChild(bundleLbl);
-    bundleField.appendChild(bundleInput);
-    grid.appendChild(bundleField);
+    customField.appendChild(customLbl);
+    customField.appendChild(customInput);
+    grid.appendChild(customField);
 
     container.appendChild(grid);
   }
@@ -2987,12 +3071,14 @@
       submitBtn.textContent = "Save Layer";
       nameInput.value = layer.name || "";
       bundleInput.value = layer.bundleId || "";
+      populateLayerAppSelect(layer.bundleId || "");
       setSwatchColor("layer-swatches", colorInput, layer.color || "#3b82f6");
     } else {
       titleEl.textContent = "New Layer";
       submitBtn.textContent = "Create Layer";
       nameInput.value = "";
       bundleInput.value = "";
+      populateLayerAppSelect("");
       const nextColor = COMFY_PALETTE[getOrderedLayers().length % COMFY_PALETTE.length].hex;
       setSwatchColor("layer-swatches", colorInput, nextColor);
     }
@@ -3372,6 +3458,17 @@
       if (e.target.id === "layer-modal-backdrop") closeLayerModal();
     });
 
+    document.getElementById("layer-app-select").addEventListener("change", (e) => {
+      const val = e.target.value;
+      document.getElementById("layer-bundle-input").value = val;
+      if (val) {
+        const nameInput = document.getElementById("layer-name-input");
+        if (!nameInput.value.trim()) {
+          nameInput.value = resolveAppDisplayName(val);
+        }
+      }
+    });
+
     document.querySelector(".bundle-quick-row").addEventListener("click", (e) => {
       const chip = e.target.closest(".mini-chip");
       if (!chip) return;
@@ -3379,6 +3476,7 @@
       const appName = chip.dataset.name;
       if (bundle) {
         document.getElementById("layer-bundle-input").value = bundle;
+        populateLayerAppSelect(bundle);
         const nameInput = document.getElementById("layer-name-input");
         if (!nameInput.value.trim() && appName) {
           nameInput.value = appName;
@@ -3682,6 +3780,7 @@
     bindEvents();
     connectWebSocket();
     loadPermissionEnv();
+    loadInstalledApps();
     try {
       const snapshot = await apiRequest("GET", "/api/state");
       applySnapshot(snapshot);
