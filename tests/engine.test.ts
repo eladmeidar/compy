@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ConfigStore } from "../src/config";
-import { CompyEngine, type ShellResult } from "../src/engine";
+import { buildGrokBotUrl, CompyEngine, parseGrokBotAgentId, type ShellResult } from "../src/engine";
 import type { NativeBridge } from "../src/hid-bridge";
 import type { SoundPlayer } from "../src/sound";
 import type { ModifierKey, NativeInboundEvent, SoundConfig, WsServerMessage } from "../src/types";
@@ -239,5 +239,19 @@ describe("CompyEngine", () => {
     ]);
     expect(shellCalls).toEqual([{ command: "echo done", cwd: undefined }]);
     expect(engine.getState().pinnedLayerId).toBe("devin");
+  });
+
+  test("parses Grok Bot agent IDs and builds deep-link URLs with optional prompts", () => {
+    expect(parseGrokBotAgentId("agent_abc-123")).toBe("agent_abc-123");
+    expect(parseGrokBotAgentId("https://x.ai/bot/agent/bot_xyz99")).toBe("bot_xyz99");
+    expect(parseGrokBotAgentId("grokbot://app/v1/agent?id=bot_42")).toBe("bot_42");
+    expect(parseGrokBotAgentId("   ")).toBeNull();
+
+    expect(buildGrokBotUrl("https://x.ai/bot/agent/bot_xyz99")).toBe(
+      "grokbot://app/v1/agent?id=bot_xyz99",
+    );
+    expect(buildGrokBotUrl("bot_xyz99", "summarize my inbox")).toBe(
+      "grokbot://app/v1/prompt?id=bot_xyz99&text=summarize%20my%20inbox",
+    );
   });
 });

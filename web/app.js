@@ -53,6 +53,7 @@
     { id: "hotkey", label: "Hotkey" },
     { id: "prompt", label: "Prompt Text" },
     { id: "focus_app", label: "Focus App" },
+    { id: "grokbot_agent", label: "Grok Bot Agent" },
     { id: "switch_layer", label: "Switch Layer" },
     { id: "shell", label: "Shell Command" },
     { id: "sequence", label: "Multi-Step Sequence" },
@@ -232,6 +233,8 @@
         return { type: "prompt", text: "", pressEnter: true };
       case "focus_app":
         return { type: "focus_app", bundleId: "com.exafunction.windsurf", pinLayerId: null };
+      case "grokbot_agent":
+        return { type: "grokbot_agent", agentId: "", prompt: "" };
       case "switch_layer":
         return { type: "switch_layer", mode: "cycle", cycleLayers: ["devin", "grokbot", "cursor"] };
       case "shell":
@@ -268,6 +271,13 @@
         return action.pinLayerId
           ? `Focus ${name} + Pin ${getLayerName(action.pinLayerId)}`
           : `Focus ${name}`;
+      }
+      case "grokbot_agent": {
+        const raw = (action.agentId || "").trim();
+        const shortId = raw.length > 22 ? `${raw.slice(0, 21)}\u2026` : raw || "(bot)";
+        return action.prompt && action.prompt.trim()
+          ? `Grok Bot ${shortId} + prompt`
+          : `Grok Bot: ${shortId}`;
       }
       case "switch_layer": {
         if (action.mode === "auto") return "Layer: Auto";
@@ -2028,6 +2038,8 @@
       renderPromptFields(body, action, onChange);
     } else if (action.type === "focus_app") {
       renderFocusAppFields(body, action, onChange);
+    } else if (action.type === "grokbot_agent") {
+      renderGrokBotAgentFields(body, action, onChange);
     } else if (action.type === "switch_layer") {
       renderSwitchLayerFields(body, action, onChange, () =>
         renderActionEditor(container, action, options)
@@ -2042,6 +2054,57 @@
 
     box.appendChild(body);
     container.appendChild(box);
+  }
+
+  function renderGrokBotAgentFields(container, action, onChange) {
+    const idField = document.createElement("div");
+    idField.className = "field";
+    idField.style.marginBottom = "9px";
+
+    const idLbl = document.createElement("label");
+    idLbl.textContent = "Grok Bot Agent ID or Link";
+
+    const idInput = document.createElement("input");
+    idInput.type = "text";
+    idInput.className = "mono-input";
+    idInput.placeholder = "Paste agent ID, https://x.ai/bot/agent/<id>, or grokbot://app/v1/agent?id=<id>";
+    idInput.value = action.agentId || "";
+    idInput.addEventListener("input", () => {
+      action.agentId = idInput.value.trim();
+      onChange(action);
+    });
+
+    const tip = document.createElement("div");
+    tip.className = "field-hint";
+    tip.style.fontSize = "11px";
+    tip.style.color = "var(--text-muted)";
+    tip.style.marginTop = "4px";
+    tip.textContent =
+      "Tip: In Grok Bot, copy any bot's link (https://x.ai/bot/agent/<id>) or paste its ID directly. Opens via grokbot://app/v1/agent?id=...";
+
+    idField.appendChild(idLbl);
+    idField.appendChild(idInput);
+    idField.appendChild(tip);
+    container.appendChild(idField);
+
+    const promptField = document.createElement("div");
+    promptField.className = "field";
+
+    const pLbl = document.createElement("label");
+    pLbl.textContent = "Optional Prompt to Open With";
+
+    const pArea = document.createElement("textarea");
+    pArea.rows = 2;
+    pArea.placeholder = "Leave blank to just switch to this bot, or enter a prompt to send to it via grokbot://app/v1/prompt";
+    pArea.value = action.prompt || "";
+    pArea.addEventListener("input", () => {
+      action.prompt = pArea.value;
+      onChange(action);
+    });
+
+    promptField.appendChild(pLbl);
+    promptField.appendChild(pArea);
+    container.appendChild(promptField);
   }
 
   function renderHotkeyFields(container, action, onChange) {
@@ -2745,6 +2808,14 @@
           bundleId: String(a.bundleId || "").trim(),
           pinLayerId: a.pinLayerId || null,
         };
+      case "grokbot_agent": {
+        const out = {
+          type: "grokbot_agent",
+          agentId: String(a.agentId || "").trim(),
+        };
+        if (a.prompt && String(a.prompt).trim()) out.prompt = String(a.prompt).trim();
+        return out;
+      }
       case "switch_layer": {
         const out = { type: "switch_layer", mode: a.mode || "auto" };
         if (out.mode === "pin") out.layerId = a.layerId || "global";
@@ -2772,6 +2843,7 @@
   function validateAction(a) {
     if (a.type === "hotkey" && !a.key) return "Hotkey requires a key name (e.g. enter, esc, n)";
     if (a.type === "focus_app" && !a.bundleId) return "Focus App requires a macOS Bundle ID";
+    if (a.type === "grokbot_agent" && !a.agentId) return "Grok Bot Agent requires a bot ID or link";
     if (a.type === "shell" && !a.command.trim()) return "Shell action requires a command";
     if (a.type === "switch_layer" && a.mode === "cycle" && (!a.cycleLayers || !a.cycleLayers.length)) {
       return "Cycle Layers requires at least one layer checked";

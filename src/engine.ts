@@ -70,6 +70,41 @@ export async function defaultShellRunner(command: string, cwd?: string): Promise
   }
 }
 
+export function parseGrokBotAgentId(input: string): string | null {
+  const trimmed = input.trim();
+  if (!trimmed) return null;
+  if (/^[A-Za-z0-9_-]{1,128}$/.test(trimmed)) {
+    return trimmed;
+  }
+  try {
+    const url = new URL(trimmed);
+    const idParam = url.searchParams.get("id") || url.searchParams.get("agent");
+    if (idParam && /^[A-Za-z0-9_-]{1,128}$/.test(idParam)) {
+      return idParam;
+    }
+    const parts = url.pathname.replace(/\/+$/, "").split("/").filter(Boolean);
+    if (parts.length >= 2 && parts[parts.length - 2] === "agent") {
+      const candidate = parts[parts.length - 1]!;
+      if (/^[A-Za-z0-9_-]{1,128}$/.test(candidate)) {
+        return candidate;
+      }
+    }
+  } catch {
+    // Not a URL
+  }
+  return null;
+}
+
+export function buildGrokBotUrl(agentIdOrUrl: string, prompt?: string): string | null {
+  const id = parseGrokBotAgentId(agentIdOrUrl);
+  if (!id) return null;
+  const trimmedPrompt = prompt?.trim();
+  if (trimmedPrompt) {
+    return `grokbot://app/v1/prompt?id=${encodeURIComponent(id)}&text=${encodeURIComponent(trimmedPrompt)}`;
+  }
+  return `grokbot://app/v1/agent?id=${encodeURIComponent(id)}`;
+}
+
 export function summarizeAction(action: Action): string {
   switch (action.type) {
     case "hotkey": {
@@ -82,6 +117,10 @@ export function summarizeAction(action: Action): string {
     }
     case "focus_app":
       return `Focus ${action.bundleId}`;
+    case "grokbot_agent": {
+      const id = parseGrokBotAgentId(action.agentId) ?? action.agentId;
+      return action.prompt?.trim() ? `Grok Bot ${id} + prompt` : `Grok Bot: ${id}`;
+    }
     case "switch_layer":
       if (action.mode === "auto") return "Layer: Auto";
       if (action.mode === "cycle") return "Cycle Layers";
@@ -487,6 +526,26 @@ export class CompyEngine {
           this.setMode({ pinnedLayerId: action.pinLayerId });
         }
         return res;
+      }
+      case "grokbot_agent": {
+        const url = buildGrokBotUrl(action.agentId, action.prompt);
+        if (!url) {
+          return {
+            ok: false,
+            error: "Invalid Grok Bot ID or link. Paste an agent ID or https://x.ai/bot/agent/<id> link.",
+          };
+        }
+        try {
+          const proc = Bun.spawn(["open", url], { stdout: "ignore", stderr: "pipe" });
+          const exitCode = await proc.exited;
+          if (exitCode !== 0) {
+            const stderr = await new Response(proc.stderr).text();
+            return { ok: false, error: stderr.trim() || `open exited with code ${exitCode}` };
+          }
+          return { ok: true, output: `Opened ${url}` };
+        } catch (err) {
+          return { ok: false, error: err instanceof Error ? err.message : String(err) };
+        }
       }
       case "switch_layer": {
         const cfg = this.configStore.get();

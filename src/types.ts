@@ -34,6 +34,11 @@ export type Action =
       pinLayerId?: string | null;
     }
   | {
+      type: "grokbot_agent";
+      agentId: string;
+      prompt?: string;
+    }
+  | {
       type: "switch_layer";
       mode: "pin" | "auto" | "cycle";
       layerId?: string;
