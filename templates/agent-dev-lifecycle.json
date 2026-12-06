@@ -237,14 +237,20 @@
         },
         "u0x04": {
           "label": "Voice: Hold ⌘⇧Space",
-          "sound": { "source": "system", "value": "Ping", "volume": 0.7 },
+          "sound": null,
           "action": { "type": "hotkey", "key": "space", "modifiers": ["cmd", "shift"], "mode": "hold" },
           "onRelease": null
         },
         "u0x1a": {
-          "label": "Voice: Release",
-          "sound": { "source": "system", "value": "Pop", "volume": 0.7 },
-          "action": { "type": "hotkey", "key": "space", "modifiers": ["cmd", "shift"], "mode": "release" },
+          "label": "Voice: Stop & Send",
+          "sound": { "source": "system", "value": "Pop", "volume": 0.5 },
+          "action": {
+            "type": "sequence",
+            "steps": [
+              { "action": { "type": "hotkey", "key": "space", "modifiers": ["cmd", "shift"], "mode": "release" }, "delayMs": 0 },
+              { "action": { "type": "hotkey", "key": "enter", "modifiers": [] }, "delayMs": 800 }
+            ]
+          },
           "onRelease": null
         }
       }
@@ -262,14 +268,20 @@
         },
         "u0x04": {
           "label": "Voice: Start",
-          "sound": { "source": "system", "value": "Ping", "volume": 0.7 },
+          "sound": null,
           "action": { "type": "hotkey", "key": "space", "modifiers": ["cmd", "shift"], "mode": "tap" },
           "onRelease": null
         },
         "u0x1a": {
-          "label": "Voice: Stop",
-          "sound": { "source": "system", "value": "Pop", "volume": 0.7 },
-          "action": { "type": "hotkey", "key": "space", "modifiers": ["cmd", "shift"], "mode": "tap" },
+          "label": "Voice: Stop & Send",
+          "sound": { "source": "system", "value": "Pop", "volume": 0.5 },
+          "action": {
+            "type": "sequence",
+            "steps": [
+              { "action": { "type": "hotkey", "key": "space", "modifiers": ["cmd", "shift"], "mode": "tap" }, "delayMs": 0 },
+              { "action": { "type": "hotkey", "key": "enter", "modifiers": [] }, "delayMs": 750 }
+            ]
+          },
           "onRelease": null
         }
       }
@@ -287,14 +299,20 @@
         },
         "u0x04": {
           "label": "Voice: Hold ⌘D",
-          "sound": { "source": "system", "value": "Ping", "volume": 0.7 },
+          "sound": null,
           "action": { "type": "hotkey", "key": "d", "modifiers": ["cmd"], "mode": "hold" },
           "onRelease": null
         },
         "u0x1a": {
-          "label": "Voice: Release ⌘D",
-          "sound": { "source": "system", "value": "Pop", "volume": 0.7 },
-          "action": { "type": "hotkey", "key": "d", "modifiers": ["cmd"], "mode": "release" },
+          "label": "Voice: Stop & Send",
+          "sound": { "source": "system", "value": "Pop", "volume": 0.5 },
+          "action": {
+            "type": "sequence",
+            "steps": [
+              { "action": { "type": "hotkey", "key": "d", "modifiers": ["cmd"], "mode": "release" }, "delayMs": 0 },
+              { "action": { "type": "hotkey", "key": "enter", "modifiers": [] }, "delayMs": 750 }
+            ]
+          },
           "onRelease": null
         }
       }
