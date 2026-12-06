@@ -7,8 +7,10 @@ import type {
 export interface NativeBridge {
   start(): void;
   stop(): void;
+  reconnect(): void;
   onEvent(listener: (event: NativeInboundEvent) => void): () => void;
   checkPermissions(): void;
+  requestPermissions(pane: "inputMonitoring" | "accessibility" | "both"): void;
   sendHotkey(key: string, modifiers: ModifierKey[]): Promise<{ ok: boolean; error?: string }>;
   pasteText(
     text: string,
@@ -73,6 +75,31 @@ export class ProcessHidBridge implements NativeBridge {
         // Already exited
       }
       this.proc = null;
+    }
+  }
+
+  reconnect(): void {
+    if (this.restartTimer) {
+      clearTimeout(this.restartTimer);
+      this.restartTimer = null;
+    }
+    this.restartDelayMs = 500;
+    this.rejectAllPending("Reconnecting native HID bridge");
+    const oldProc = this.proc;
+    this.proc = null;
+    if (oldProc) {
+      try {
+        oldProc.kill();
+      } catch {
+        // Already exited
+      }
+    }
+    if (!this.stopped) {
+      setTimeout(() => {
+        if (!this.stopped && !this.proc) {
+          this.spawnChild();
+        }
+      }, 150);
     }
   }
 
@@ -228,6 +255,10 @@ export class ProcessHidBridge implements NativeBridge {
 
   checkPermissions(): void {
     this.sendRaw({ type: "check_permissions" });
+  }
+
+  requestPermissions(pane: "inputMonitoring" | "accessibility" | "both"): void {
+    this.sendRaw({ type: "request_permissions", pane });
   }
 
   sendHotkey(key: string, modifiers: ModifierKey[]): Promise<{ ok: boolean; error?: string }> {

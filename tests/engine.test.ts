@@ -22,6 +22,9 @@ class MockBridge implements NativeBridge {
 
   start(): void {}
   stop(): void {}
+  reconnect(): void {
+    this.calls.push({ method: "reconnect", args: [] });
+  }
   onEvent(listener: (event: NativeInboundEvent) => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
@@ -31,6 +34,9 @@ class MockBridge implements NativeBridge {
   }
   checkPermissions(): void {
     this.calls.push({ method: "checkPermissions", args: [] });
+  }
+  requestPermissions(pane: "inputMonitoring" | "accessibility" | "both"): void {
+    this.calls.push({ method: "requestPermissions", args: [pane] });
   }
   async sendHotkey(key: string, modifiers: ModifierKey[]) {
     this.calls.push({ method: "sendHotkey", args: [key, modifiers] });

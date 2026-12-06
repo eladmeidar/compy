@@ -41,6 +41,11 @@
       </div>
 
       <div class="topbar-right">
+        <button type="button" class="btn btn-perm-nav" id="btn-perm-walkthrough" title="Open macOS Permissions Setup Walkthrough">
+          <span class="perm-nav-dot" id="perm-nav-dot"></span>
+          <span id="btn-perm-nav-label">Permissions</span>
+        </button>
+
         <button type="button" class="btn btn-record" id="btn-record-toggle" aria-pressed="false">
           <span class="rec-dot"></span>
           <span id="btn-record-label">Record Buttons</span>
@@ -72,14 +77,17 @@
         </div>
       </div>
       <div class="permission-actions">
+        <button type="button" class="btn btn-sm btn-amber" id="btn-banner-walkthrough">
+          Open Setup Walkthrough
+        </button>
         <button type="button" class="btn btn-sm btn-ghost" id="btn-open-im">
-          Open Input Monitoring
+          Input Monitoring
         </button>
         <button type="button" class="btn btn-sm btn-ghost" id="btn-open-ax">
-          Open Accessibility
+          Accessibility
         </button>
-        <button type="button" class="btn btn-sm btn-amber" id="btn-recheck-perms">
-          Re-check Permissions
+        <button type="button" class="btn btn-sm btn-ghost" id="btn-recheck-perms">
+          Re-check
         </button>
       </div>
     </section>
@@ -434,6 +442,140 @@
           <button type="submit" class="btn btn-sm btn-primary" id="btn-layer-modal-submit">Create Layer</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Permissions Setup Walkthrough Modal -->
+  <div class="modal-backdrop hidden" id="perm-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="perm-modal-title">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header">
+        <div class="pw-header-title">
+          <h3 id="perm-modal-title">macOS Permissions Walkthrough</h3>
+          <span class="pw-progress-pill" id="pw-progress-pill">Checking...</span>
+        </div>
+        <button type="button" class="modal-close" id="btn-perm-modal-close" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="modal-body pw-body">
+        <!-- Detected Host Environment -->
+        <div class="pw-env-card">
+          <div class="pw-env-top">
+            <div>
+              <div class="pw-env-eyebrow">App to Enable in System Settings</div>
+              <div class="pw-env-target">
+                <strong id="pw-target-name">Detecting...</strong>
+                <code id="pw-target-path">...</code>
+              </div>
+            </div>
+            <div class="pw-env-btns">
+              <button type="button" class="btn btn-xs btn-secondary" id="btn-pw-reveal-host" title="Reveal in Finder so you can drag &amp; drop it into System Settings">
+                Reveal in Finder
+              </button>
+              <button type="button" class="btn btn-xs btn-ghost" id="btn-pw-copy-host">
+                Copy Path
+              </button>
+            </div>
+          </div>
+          <p class="pw-env-hint" id="pw-env-hint">
+            macOS grants Input Monitoring &amp; Accessibility to the app that launched Compy. Toggle this app ON in both steps below.
+          </p>
+          <details class="pw-advanced">
+            <summary>Advanced / LaunchAgent binary paths</summary>
+            <div class="pw-adv-rows">
+              <div class="pw-adv-row">
+                <span class="pw-adv-lbl">Native HID helper</span>
+                <code id="pw-native-path">...</code>
+                <button type="button" class="btn btn-xs btn-ghost" id="btn-pw-reveal-native">Reveal</button>
+                <button type="button" class="btn btn-xs btn-ghost" id="btn-pw-copy-native">Copy</button>
+              </div>
+              <div class="pw-adv-row">
+                <span class="pw-adv-lbl">Bun runtime (LaunchAgent)</span>
+                <code id="pw-bun-path">...</code>
+                <button type="button" class="btn btn-xs btn-ghost" id="btn-pw-reveal-bun">Reveal</button>
+                <button type="button" class="btn btn-xs btn-ghost" id="btn-pw-copy-bun">Copy</button>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- Step 1: Input Monitoring -->
+        <div class="pw-step" id="pw-step-1">
+          <div class="pw-step-header">
+            <div class="pw-step-num" id="pw-num-1">1</div>
+            <div class="pw-step-title-wrap">
+              <div class="pw-step-title">Enable Input Monitoring</div>
+              <div class="pw-step-sub">Seizes ONLY your COMFY-5 so toddler keys never type stray characters into your code.</div>
+            </div>
+            <span class="perm-pill" id="pw-badge-im">Checking</span>
+          </div>
+          <ol class="pw-instructions">
+            <li>Click <strong>Prompt macOS</strong> below (or <strong>Open Input Monitoring</strong>).</li>
+            <li>Find <strong class="pw-app-inline">your terminal/app</strong> in the list and switch it <strong>ON</strong>. If it isn't listed, click <strong>+</strong> (or click <strong>Reveal in Finder</strong> above and drag it into the list).</li>
+            <li>If macOS asks to <em>Quit &amp; Reopen</em>, click <strong>Later</strong> so you can finish Step 2 first.</li>
+          </ol>
+          <div class="pw-step-actions">
+            <button type="button" class="btn btn-sm btn-primary" id="btn-pw-prompt-im">Prompt macOS</button>
+            <button type="button" class="btn btn-sm btn-secondary" id="btn-pw-open-im">Open Input Monitoring</button>
+          </div>
+        </div>
+
+        <!-- Step 2: Accessibility -->
+        <div class="pw-step" id="pw-step-2">
+          <div class="pw-step-header">
+            <div class="pw-step-num" id="pw-num-2">2</div>
+            <div class="pw-step-title-wrap">
+              <div class="pw-step-title">Enable Accessibility</div>
+              <div class="pw-step-sub">Lets Compy send keyboard shortcuts (Esc, Cmd+Enter, etc.) and paste prompt macros into Devin, Grok Bot, and Cursor.</div>
+            </div>
+            <span class="perm-pill" id="pw-badge-ax">Checking</span>
+          </div>
+          <ol class="pw-instructions">
+            <li>Click <strong>Prompt macOS</strong> below (or <strong>Open Accessibility</strong>).</li>
+            <li>Switch <strong class="pw-app-inline">your terminal/app</strong> <strong>ON</strong> (add with <strong>+</strong> if not listed).</li>
+          </ol>
+          <div class="pw-step-actions">
+            <button type="button" class="btn btn-sm btn-primary" id="btn-pw-prompt-ax">Prompt macOS</button>
+            <button type="button" class="btn btn-sm btn-secondary" id="btn-pw-open-ax">Open Accessibility</button>
+          </div>
+        </div>
+
+        <!-- Step 3: Reconnect & Verify -->
+        <div class="pw-step" id="pw-step-3">
+          <div class="pw-step-header">
+            <div class="pw-step-num" id="pw-num-3">3</div>
+            <div class="pw-step-title-wrap">
+              <div class="pw-step-title">Reconnect &amp; Verify COMFY-5 Seize</div>
+              <div class="pw-step-sub">Restart the HID helper in-place so macOS applies your new permissions, then press any Comfy button to test.</div>
+            </div>
+            <span class="perm-pill" id="pw-badge-seize">Checking</span>
+          </div>
+
+          <div class="pw-checklist">
+            <div class="pw-check-item" id="pw-chk-im"><span class="pw-chk-icon">&bull;</span> Input Monitoring</div>
+            <div class="pw-check-item" id="pw-chk-ax"><span class="pw-chk-icon">&bull;</span> Accessibility</div>
+            <div class="pw-check-item" id="pw-chk-usb"><span class="pw-chk-icon">&bull;</span> COMFY-5 Connected &amp; Seized</div>
+          </div>
+
+          <div class="pw-step-actions">
+            <button type="button" class="btn btn-sm btn-amber" id="btn-pw-reconnect">Reconnect HID &amp; Verify</button>
+            <button type="button" class="btn btn-sm btn-ghost" id="btn-pw-recheck">Re-check Status</button>
+          </div>
+
+          <div class="pw-live-test" id="pw-live-test">
+            <span class="pw-live-dot"></span>
+            <span id="pw-live-test-text">Live test: Press any button on your COMFY-5 once seized — raw HID signals will appear right here.</span>
+          </div>
+
+          <p class="pw-restart-note" id="pw-restart-note">
+            <strong>Tip:</strong> On macOS, if Input Monitoring still shows <em>Denied</em> after flipping the switch ON for <span class="pw-app-inline">your app</span>, quit and reopen <span class="pw-app-inline">that app</span> once, then run <code>bun run start</code> again.
+          </p>
+        </div>
+      </div>
+
+      <div class="modal-footer pw-footer">
+        <button type="button" class="btn btn-sm btn-ghost" id="btn-perm-modal-done">Close</button>
+        <button type="button" class="btn btn-sm btn-primary" id="btn-pw-start-record">Start Recording Comfy Buttons &rarr;</button>
+      </div>
     </div>
   </div>
 

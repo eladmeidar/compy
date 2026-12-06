@@ -519,6 +519,7 @@
     if (inRecordMode) {
       handleRecordHidEvent(event, button);
     }
+    updatePermissionsLiveTest(event, button);
   }
 
   function flashButtonTile(keyId) {
@@ -621,6 +622,7 @@
 
     const shouldShow = needsAccessibility || imDenied || hasDevPermErr;
     banner.classList.toggle("hidden", !shouldShow);
+    renderPermissionsWalkthrough();
     if (!shouldShow) return;
 
     const imPill = document.getElementById("perm-pill-im");
@@ -654,6 +656,167 @@
       detailEl.classList.remove("hidden");
     } else {
       detailEl.classList.add("hidden");
+    }
+  }
+
+  // =========================================================================
+  // Permissions Walkthrough Modal
+  // =========================================================================
+
+  let permEnvCache = null;
+
+  async function loadPermissionEnv() {
+    try {
+      const info = await apiRequest("GET", "/api/permissions/info");
+      if (info && info.env) {
+        permEnvCache = info.env;
+        renderPermissionsWalkthrough();
+      }
+    } catch {
+      // Non-fatal
+    }
+  }
+
+  function renderPermissionsWalkthrough() {
+    const st = store.state;
+    const perms = (st && st.permissions) || {};
+    const dev = (st && st.device) || {};
+    const imOk = perms.inputMonitoring === "granted" || Boolean(dev.seized);
+    const axOk = Boolean(perms.accessibility);
+    const seizedOk = Boolean(dev.connected && dev.seized);
+    const readyCount = (imOk ? 1 : 0) + (axOk ? 1 : 0);
+
+    // Topbar walkthrough button
+    const navBtn = document.getElementById("btn-perm-walkthrough");
+    const navLbl = document.getElementById("btn-perm-nav-label");
+    if (navBtn && navLbl) {
+      navBtn.classList.remove("needs-setup", "all-ok");
+      if (imOk && axOk && seizedOk) {
+        navBtn.classList.add("all-ok");
+        navLbl.textContent = "Permissions OK";
+      } else {
+        navBtn.classList.add("needs-setup");
+        navLbl.textContent = `Permissions (${readyCount}/2)`;
+      }
+    }
+
+    // Populate detected host app environment
+    if (permEnvCache) {
+      const name = permEnvCache.recommendedTargetName || "Terminal";
+      const path = permEnvCache.recommendedTargetPath || "";
+      const targetNameEl = document.getElementById("pw-target-name");
+      const targetPathEl = document.getElementById("pw-target-path");
+      const nativePathEl = document.getElementById("pw-native-path");
+      const bunPathEl = document.getElementById("pw-bun-path");
+      const hintEl = document.getElementById("pw-env-hint");
+      if (targetNameEl) targetNameEl.textContent = name;
+      if (targetPathEl) targetPathEl.textContent = path;
+      if (nativePathEl) nativePathEl.textContent = permEnvCache.nativeBinaryPath || "";
+      if (bunPathEl) bunPathEl.textContent = permEnvCache.bunPath || "";
+      if (hintEl) {
+        hintEl.textContent = permEnvCache.launchedViaApp
+          ? `Compy was launched inside ${name}. macOS requires Input Monitoring & Accessibility to be toggled ON for ${name}.`
+          : `Compy is running directly via ${name}. Toggle ${name} (or native/compy-hid) ON in both steps below.`;
+      }
+      for (const el of document.querySelectorAll(".pw-app-inline")) {
+        el.textContent = name;
+      }
+    }
+
+    // Overall progress pill
+    const progPill = document.getElementById("pw-progress-pill");
+    if (progPill) {
+      progPill.classList.toggle("ok", imOk && axOk && seizedOk);
+      if (imOk && axOk && seizedOk) {
+        progPill.textContent = "All Ready";
+      } else if (imOk && axOk && !seizedOk) {
+        progPill.textContent = "Reconnect Needed";
+      } else {
+        progPill.textContent = `${readyCount} / 2 Granted`;
+      }
+    }
+
+    // Step 1: Input Monitoring
+    const step1 = document.getElementById("pw-step-1");
+    const num1 = document.getElementById("pw-num-1");
+    const badgeIm = document.getElementById("pw-badge-im");
+    if (step1 && num1 && badgeIm) {
+      step1.classList.toggle("is-done", imOk);
+      num1.textContent = imOk ? "\u2713" : "1";
+      badgeIm.className = `perm-pill ${imOk ? "ok" : "bad"}`;
+      badgeIm.textContent = imOk ? "Granted" : perms.inputMonitoring === "denied" ? "Action Needed" : "Unknown";
+    }
+
+    // Step 2: Accessibility
+    const step2 = document.getElementById("pw-step-2");
+    const num2 = document.getElementById("pw-num-2");
+    const badgeAx = document.getElementById("pw-badge-ax");
+    if (step2 && num2 && badgeAx) {
+      step2.classList.toggle("is-done", axOk);
+      num2.textContent = axOk ? "\u2713" : "2";
+      badgeAx.className = `perm-pill ${axOk ? "ok" : "bad"}`;
+      badgeAx.textContent = axOk ? "Granted" : "Action Needed";
+    }
+
+    // Step 3: Seize & Verify
+    const step3 = document.getElementById("pw-step-3");
+    const num3 = document.getElementById("pw-num-3");
+    const badgeSeize = document.getElementById("pw-badge-seize");
+    if (step3 && num3 && badgeSeize) {
+      const step3Done = imOk && axOk && seizedOk;
+      step3.classList.toggle("is-done", step3Done);
+      num3.textContent = step3Done ? "\u2713" : "3";
+      badgeSeize.className = `perm-pill ${seizedOk ? "ok" : dev.connected ? "warn" : "bad"}`;
+      badgeSeize.textContent = seizedOk ? "COMFY-5 Seized" : dev.connected ? "Not Seized Yet" : "Disconnected";
+    }
+
+    // Step 3 Checklist items
+    const chkIm = document.getElementById("pw-chk-im");
+    const chkAx = document.getElementById("pw-chk-ax");
+    const chkUsb = document.getElementById("pw-chk-usb");
+    if (chkIm) {
+      chkIm.className = `pw-check-item ${imOk ? "ok" : "bad"}`;
+      chkIm.innerHTML = `<span class="pw-chk-icon">${imOk ? "\u2713" : "\u2715"}</span> Input Monitoring`;
+    }
+    if (chkAx) {
+      chkAx.className = `pw-check-item ${axOk ? "ok" : "bad"}`;
+      chkAx.innerHTML = `<span class="pw-chk-icon">${axOk ? "\u2713" : "\u2715"}</span> Accessibility`;
+    }
+    if (chkUsb) {
+      chkUsb.className = `pw-check-item ${seizedOk ? "ok" : "bad"}`;
+      chkUsb.innerHTML = `<span class="pw-chk-icon">${seizedOk ? "\u2713" : "\u2715"}</span> ${
+        seizedOk ? "COMFY-5 Seized" : dev.connected ? "COMFY-5 Connected (Not Seized)" : "COMFY-5 Disconnected"
+      }`;
+    }
+  }
+
+  function updatePermissionsLiveTest(event, button) {
+    const box = document.getElementById("pw-live-test");
+    const textEl = document.getElementById("pw-live-test-text");
+    if (!box || !textEl) return;
+    const label = button && button.label ? `${button.label} (${event.keyId})` : event.keyId;
+    box.classList.add("signal-ok");
+    textEl.textContent = `Signal received! ${event.kind.toUpperCase()} ${label} \u00B7 [${event.rawHex || ""}]`;
+  }
+
+  function openPermissionsModal() {
+    const backdrop = document.getElementById("perm-modal-backdrop");
+    backdrop.classList.remove("hidden");
+    loadPermissionEnv();
+    renderPermissionsWalkthrough();
+  }
+
+  function closePermissionsModal() {
+    document.getElementById("perm-modal-backdrop").classList.add("hidden");
+  }
+
+  async function copyPathText(text, label) {
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(`Copied ${label} path`, "success");
+    } catch {
+      showToast(text, "info");
     }
   }
 
@@ -2283,6 +2446,76 @@
     renderPresetsBar();
 
     // Topbar toggles
+    document.getElementById("btn-perm-walkthrough").addEventListener("click", () => openPermissionsModal());
+    document.getElementById("btn-banner-walkthrough").addEventListener("click", () => openPermissionsModal());
+    document.getElementById("btn-perm-modal-close").addEventListener("click", closePermissionsModal);
+    document.getElementById("btn-perm-modal-done").addEventListener("click", closePermissionsModal);
+    document.getElementById("perm-modal-backdrop").addEventListener("click", (e) => {
+      if (e.target.id === "perm-modal-backdrop") closePermissionsModal();
+    });
+    document.getElementById("btn-pw-start-record").addEventListener("click", () => {
+      closePermissionsModal();
+      toggleRecordMode(true);
+    });
+    document.getElementById("btn-pw-reveal-host").addEventListener("click", () =>
+      apiRequest("POST", "/api/permissions/reveal", { target: "host" }).catch((err) =>
+        showToast(err.message, "error")
+      )
+    );
+    document.getElementById("btn-pw-reveal-native").addEventListener("click", () =>
+      apiRequest("POST", "/api/permissions/reveal", { target: "native" }).catch((err) =>
+        showToast(err.message, "error")
+      )
+    );
+    document.getElementById("btn-pw-reveal-bun").addEventListener("click", () =>
+      apiRequest("POST", "/api/permissions/reveal", { target: "bun" }).catch((err) =>
+        showToast(err.message, "error")
+      )
+    );
+    document.getElementById("btn-pw-copy-host").addEventListener("click", () =>
+      copyPathText(permEnvCache && permEnvCache.recommendedTargetPath, "app")
+    );
+    document.getElementById("btn-pw-copy-native").addEventListener("click", () =>
+      copyPathText(permEnvCache && permEnvCache.nativeBinaryPath, "compy-hid")
+    );
+    document.getElementById("btn-pw-copy-bun").addEventListener("click", () =>
+      copyPathText(permEnvCache && permEnvCache.bunPath, "bun")
+    );
+    document.getElementById("btn-pw-prompt-im").addEventListener("click", async () => {
+      await apiRequest("POST", "/api/permissions/request", { pane: "inputMonitoring" });
+      showToast("Triggered macOS Input Monitoring prompt", "info");
+    });
+    document.getElementById("btn-pw-open-im").addEventListener("click", async () => {
+      await apiRequest("POST", "/api/permissions/open", { pane: "inputMonitoring" });
+    });
+    document.getElementById("btn-pw-prompt-ax").addEventListener("click", async () => {
+      await apiRequest("POST", "/api/permissions/request", { pane: "accessibility" });
+      showToast("Triggered macOS Accessibility prompt", "info");
+    });
+    document.getElementById("btn-pw-open-ax").addEventListener("click", async () => {
+      await apiRequest("POST", "/api/permissions/open", { pane: "accessibility" });
+    });
+    document.getElementById("btn-pw-recheck").addEventListener("click", async () => {
+      await apiRequest("POST", "/api/permissions/check");
+      showToast("Re-checked macOS permissions", "info");
+    });
+    document.getElementById("btn-pw-reconnect").addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      btn.textContent = "Reconnecting...";
+      try {
+        await apiRequest("POST", "/api/permissions/reconnect");
+        showToast("Reconnecting HID helper to verify permissions...", "info");
+      } catch (err) {
+        showToast(`Reconnect failed: ${err.message}`, "error");
+      } finally {
+        setTimeout(() => {
+          btn.disabled = false;
+          btn.textContent = "Reconnect HID & Verify";
+        }, 900);
+      }
+    });
+
     document.getElementById("btn-record-toggle").addEventListener("click", () => toggleRecordMode());
     document.getElementById("btn-stop-record").addEventListener("click", () => toggleRecordMode(false));
     document.getElementById("btn-pause-toggle").addEventListener("click", () => togglePauseMode());
@@ -2685,9 +2918,14 @@
       }
     });
 
-    // Escape key closes modal
+    // Escape key closes modals
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
+        const permModal = document.getElementById("perm-modal-backdrop");
+        if (permModal && !permModal.classList.contains("hidden")) {
+          closePermissionsModal();
+          return;
+        }
         const modal = document.getElementById("layer-modal-backdrop");
         if (!modal.classList.contains("hidden")) {
           closeLayerModal();
@@ -2723,6 +2961,7 @@
   async function init() {
     bindEvents();
     connectWebSocket();
+    loadPermissionEnv();
     try {
       const snapshot = await apiRequest("GET", "/api/state");
       applySnapshot(snapshot);

@@ -234,6 +234,18 @@ export class CompyEngine {
     this.bridge.checkPermissions();
   }
 
+  requestPermissions(pane: "inputMonitoring" | "accessibility" | "both"): void {
+    this.bridge.requestPermissions(pane);
+  }
+
+  reconnectBridge(): void {
+    this.pushActivity({
+      kind: "system",
+      actionSummary: "Reconnecting native HID bridge to re-verify permissions...",
+    });
+    this.bridge.reconnect();
+  }
+
   private pushActivity(entry: Omit<ActivityEntry, "id" | "timestamp">): ActivityEntry {
     const full: ActivityEntry = {
       id: `act_${++this.activitySeq}_${Date.now()}`,

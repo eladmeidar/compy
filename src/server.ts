@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import type { ServerWebSocket } from "bun";
 import type { ConfigStore } from "./config";
 import type { CompyEngine } from "./engine";
@@ -8,6 +8,7 @@ import type {
   Action,
   ButtonDefinition,
   Mapping,
+  PermissionEnvironment,
   SoundConfig,
   WsServerMessage,
 } from "./types";
@@ -16,9 +17,46 @@ interface ServerOptions {
   port: number;
   host?: string;
   webDir: string;
+  nativeBinaryPath: string;
   configStore: ConfigStore;
   engine: CompyEngine;
   soundPlayer: SoundPlayer;
+}
+
+export function detectPermissionEnvironment(nativeBinaryPath: string): PermissionEnvironment {
+  let pid = process.pid;
+  let hostAppPath: string | null = null;
+  let hostAppName: string | null = null;
+
+  for (let i = 0; i < 16 && pid > 1; i++) {
+    const out = Bun.spawnSync(["ps", "-o", "ppid=,comm=", "-p", String(pid)])
+      .stdout.toString()
+      .trim();
+    if (!out) break;
+    const match = out.match(/^(\d+)\s+(.+)$/);
+    if (!match) break;
+    const comm = match[2]!.trim();
+    const appIdx = comm.indexOf(".app/");
+    if (appIdx !== -1) {
+      // Take the outermost .app bundle (e.g. /Applications/Devin.app, not Helper.app inside it)
+      const outerPath = comm.slice(0, appIdx + 4);
+      hostAppPath = outerPath;
+      hostAppName = basename(outerPath, ".app");
+    }
+    pid = Number(match[1]);
+  }
+
+  const bunPath = process.execPath;
+  const launchedViaApp = Boolean(hostAppPath);
+  return {
+    hostAppName,
+    hostAppPath,
+    bunPath,
+    nativeBinaryPath,
+    recommendedTargetName: hostAppName ?? basename(bunPath),
+    recommendedTargetPath: hostAppPath ?? bunPath,
+    launchedViaApp,
+  };
 }
 
 function jsonResponse(data: unknown, status = 200): Response {
@@ -33,7 +71,9 @@ async function readJson<T>(req: Request): Promise<T> {
 }
 
 export function startServer(options: ServerOptions) {
-  const { port, host = "127.0.0.1", webDir, configStore, engine, soundPlayer } = options;
+  const { port, host = "127.0.0.1", webDir, nativeBinaryPath, configStore, engine, soundPlayer } =
+    options;
+  const permEnv = detectPermissionEnvironment(nativeBinaryPath);
   const sockets = new Set<ServerWebSocket<unknown>>();
 
   const unsubscribe = engine.subscribe((msg: WsServerMessage) => {
@@ -63,7 +103,7 @@ export function startServer(options: ServerOptions) {
 
       if (pathname.startsWith("/api/")) {
         try {
-          return await handleApi(req, pathname, configStore, engine, soundPlayer);
+          return await handleApi(req, pathname, configStore, engine, soundPlayer, permEnv);
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
           return jsonResponse({ error: message }, 400);
@@ -130,6 +170,7 @@ async function handleApi(
   configStore: ConfigStore,
   engine: CompyEngine,
   soundPlayer: SoundPlayer,
+  permEnv: PermissionEnvironment,
 ): Promise<Response> {
   const method = req.method.toUpperCase();
 
@@ -155,9 +196,44 @@ async function handleApi(
     return jsonResponse({ state });
   }
 
+  if (method === "GET" && pathname === "/api/permissions/info") {
+    const state = engine.getState();
+    return jsonResponse({
+      env: permEnv,
+      permissions: state.permissions,
+      device: state.device,
+    });
+  }
+
   if (method === "POST" && pathname === "/api/permissions/check") {
     engine.checkPermissions();
     return jsonResponse({ ok: true });
+  }
+
+  if (method === "POST" && pathname === "/api/permissions/request") {
+    const body = await readJson<{ pane?: "inputMonitoring" | "accessibility" | "both" }>(req);
+    engine.requestPermissions(body.pane ?? "both");
+    return jsonResponse({ ok: true });
+  }
+
+  if (method === "POST" && pathname === "/api/permissions/reconnect") {
+    engine.reconnectBridge();
+    return jsonResponse({ ok: true });
+  }
+
+  if (method === "POST" && pathname === "/api/permissions/reveal") {
+    const body = await readJson<{ target?: "host" | "native" | "bun" }>(req);
+    const targetPath =
+      body.target === "native"
+        ? permEnv.nativeBinaryPath
+        : body.target === "bun"
+          ? permEnv.bunPath
+          : permEnv.recommendedTargetPath;
+    if (existsSync(targetPath)) {
+      Bun.spawn(["open", "-R", targetPath], { stdout: "ignore", stderr: "ignore" });
+      return jsonResponse({ ok: true, path: targetPath });
+    }
+    return jsonResponse({ ok: false, error: `Path not found: ${targetPath}` }, 404);
   }
 
   if (method === "POST" && pathname === "/api/permissions/open") {

@@ -79,6 +79,7 @@ function main() {
     port,
     host,
     webDir,
+    nativeBinaryPath: binaryPath,
     configStore,
     engine,
     soundPlayer,

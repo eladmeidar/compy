@@ -68,6 +68,7 @@ private struct InboundCommand: Decodable {
     let restoreDelayMs: Int?
     let bundleId: String?
     let mask: Int?
+    let pane: String?
 }
 
 // MARK: - Synchronized NDJSON Writer
@@ -237,6 +238,48 @@ private func buildModifierFlags(_ modifiers: [String]) -> CGEventFlags {
     return flags
 }
 
+private let COMPY_SYNTHETIC_MAGIC: Int64 = 0x434F4D505901
+
+private let hidUsageToMacKeyCode: [UInt8: CGKeyCode] = [
+    // Letters A-Z
+    0x04: 0x00, 0x05: 0x0B, 0x06: 0x08, 0x07: 0x02, 0x08: 0x0E, 0x09: 0x03,
+    0x0A: 0x05, 0x0B: 0x04, 0x0C: 0x22, 0x0D: 0x26, 0x0E: 0x28, 0x0F: 0x25,
+    0x10: 0x2E, 0x11: 0x2D, 0x12: 0x1F, 0x13: 0x23, 0x14: 0x0C, 0x15: 0x0F,
+    0x16: 0x01, 0x17: 0x11, 0x18: 0x20, 0x19: 0x09, 0x1A: 0x0D, 0x1B: 0x07,
+    0x1C: 0x10, 0x1D: 0x06,
+    // Digits 1-9, 0
+    0x1E: 0x12, 0x1F: 0x13, 0x20: 0x14, 0x21: 0x15, 0x22: 0x17, 0x23: 0x16,
+    0x24: 0x1A, 0x25: 0x1C, 0x26: 0x19, 0x27: 0x1D,
+    // Editing & Punctuation
+    0x28: 0x24, 0x29: 0x35, 0x2A: 0x33, 0x2B: 0x30, 0x2C: 0x31, 0x2D: 0x1B,
+    0x2E: 0x18, 0x2F: 0x21, 0x30: 0x1E, 0x31: 0x2A, 0x32: 0x2A, 0x33: 0x29,
+    0x34: 0x27, 0x35: 0x32, 0x36: 0x2B, 0x37: 0x2F, 0x38: 0x2C, 0x39: 0x39,
+    // Function keys F1-F12
+    0x3A: 0x7A, 0x3B: 0x78, 0x3C: 0x63, 0x3D: 0x76, 0x3E: 0x60, 0x3F: 0x61,
+    0x40: 0x62, 0x41: 0x64, 0x42: 0x65, 0x43: 0x6D, 0x44: 0x67, 0x45: 0x6F,
+    // Navigation
+    0x49: 0x72, 0x4A: 0x73, 0x4B: 0x74, 0x4C: 0x75, 0x4D: 0x77, 0x4E: 0x79,
+    0x4F: 0x7C, 0x50: 0x7B, 0x51: 0x7D, 0x52: 0x7E,
+    // Keypad
+    0x53: 0x47, 0x54: 0x4B, 0x55: 0x43, 0x56: 0x4E, 0x57: 0x45, 0x58: 0x4C,
+    0x59: 0x53, 0x5A: 0x54, 0x5B: 0x55, 0x5C: 0x56, 0x5D: 0x57, 0x5E: 0x58,
+    0x5F: 0x59, 0x60: 0x5B, 0x61: 0x5C, 0x62: 0x52, 0x63: 0x41, 0x67: 0x51,
+    // F13-F20
+    0x68: 0x69, 0x69: 0x6B, 0x6A: 0x71, 0x6B: 0x6A, 0x6C: 0x40, 0x6D: 0x4F,
+    0x6E: 0x50, 0x6F: 0x5A,
+]
+
+private let hidModifierBitToMacKeyCode: [(UInt8, CGKeyCode)] = [
+    (0x01, 0x3B), // Left Control
+    (0x02, 0x38), // Left Shift
+    (0x04, 0x3A), // Left Option
+    (0x08, 0x37), // Left Command
+    (0x10, 0x3E), // Right Control
+    (0x20, 0x3C), // Right Shift
+    (0x40, 0x3D), // Right Option
+    (0x80, 0x36), // Right Command
+]
+
 private func postKeyStroke(keyCode: CGKeyCode, flags: CGEventFlags) -> Bool {
     guard let keyDown = CGEvent(keyboardEventSource: nil, virtualKey: keyCode, keyDown: true),
           let keyUp = CGEvent(keyboardEventSource: nil, virtualKey: keyCode, keyDown: false) else {
@@ -244,6 +287,8 @@ private func postKeyStroke(keyCode: CGKeyCode, flags: CGEventFlags) -> Bool {
     }
     keyDown.flags = flags
     keyUp.flags = flags
+    keyDown.setIntegerValueField(.eventSourceUserData, value: COMPY_SYNTHETIC_MAGIC)
+    keyUp.setIntegerValueField(.eventSourceUserData, value: COMPY_SYNTHETIC_MAGIC)
     keyDown.post(tap: .cghidEventTap)
     usleep(3_000)
     keyUp.post(tap: .cghidEventTap)
@@ -304,6 +349,12 @@ final class CompyBridge: @unchecked Sendable {
     private var lastKnownProduct = ""
     private var signalSources: [DispatchSourceSignal] = []
 
+    // HID-correlated CGEventTap suppression (used when macOS returns kIOReturnNotPrivileged on SeizeDevice)
+    private var eventTap: CFMachPort?
+    private var eventTapRunLoopSource: CFRunLoopSource?
+    private var comfyActiveKeyCodes: Set<CGKeyCode> = []
+    private var comfyRecentReleaseMs: [CGKeyCode: Int64] = [:]
+
     init(vendorId: Int, productId: Int) {
         self.targetVendorId = vendorId
         self.targetProductId = productId
@@ -315,6 +366,7 @@ final class CompyBridge: @unchecked Sendable {
         writer.emit(ReadyEvent(pid: ProcessInfo.processInfo.processIdentifier))
 
         setupFrontmostAppTracking()
+        setupSuppressionEventTap()
         setupHIDManager()
         emitPermissions()
         startStdinReader()
@@ -364,7 +416,85 @@ final class CompyBridge: @unchecked Sendable {
             hidManager = nil
         }
 
+        if let source = eventTapRunLoopSource {
+            CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes)
+            eventTapRunLoopSource = nil
+        }
+        if let tap = eventTap {
+            CGEvent.tapEnable(tap: tap, enable: false)
+            eventTap = nil
+        }
+
         exit(code)
+    }
+
+    // MARK: HID-Correlated CGEventTap Suppression
+
+    private var isSuppressionTapActive: Bool {
+        eventTap != nil
+    }
+
+    private func setupSuppressionEventTap() {
+        guard eventTap == nil else { return }
+        let mask: CGEventMask =
+            (1 << CGEventType.keyDown.rawValue)
+            | (1 << CGEventType.keyUp.rawValue)
+            | (1 << CGEventType.flagsChanged.rawValue)
+
+        let context = Unmanaged.passUnretained(self).toOpaque()
+        guard let tap = CGEvent.tapCreate(
+            tap: .cgSessionEventTap,
+            place: .headInsertEventTap,
+            options: .defaultTap,
+            eventsOfInterest: mask,
+            callback: suppressionEventTapCallback,
+            userInfo: context
+        ) else {
+            return
+        }
+
+        let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)
+        CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
+        CGEvent.tapEnable(tap: tap, enable: true)
+        self.eventTap = tap
+        self.eventTapRunLoopSource = source
+    }
+
+    fileprivate func handleEventTap(
+        type: CGEventType,
+        event: CGEvent
+    ) -> Unmanaged<CGEvent>? {
+        if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+            if let tap = eventTap {
+                CGEvent.tapEnable(tap: tap, enable: true)
+            }
+            return Unmanaged.passUnretained(event)
+        }
+
+        // Never swallow Compy's own synthesized hotkeys / Cmd+V pastes
+        if event.getIntegerValueField(.eventSourceUserData) == COMPY_SYNTHETIC_MAGIC {
+            return Unmanaged.passUnretained(event)
+        }
+
+        // Only suppress when we have an attached non-seized Comfy device
+        guard attachedDevices.values.contains(where: { $0.opened && !$0.seized }) else {
+            return Unmanaged.passUnretained(event)
+        }
+
+        let code = CGKeyCode(event.getIntegerValueField(.keyboardEventKeycode))
+        let nowMs = Int64((Date().timeIntervalSince1970 * 1000.0).rounded())
+
+        if comfyActiveKeyCodes.contains(code) {
+            return nil
+        }
+        if let untilMs = comfyRecentReleaseMs[code] {
+            if nowMs <= untilMs {
+                return nil
+            }
+            comfyRecentReleaseMs.removeValue(forKey: code)
+        }
+
+        return Unmanaged.passUnretained(event)
     }
 
     // MARK: Frontmost App Tracking
@@ -397,7 +527,7 @@ final class CompyBridge: @unchecked Sendable {
     // MARK: Permissions
 
     private var isAnyDeviceSeized: Bool {
-        attachedDevices.values.contains { $0.seized }
+        attachedDevices.values.contains { $0.seized || ($0.opened && isSuppressionTapActive) }
     }
 
     private func currentInputMonitoringStatus() -> String {
@@ -514,13 +644,22 @@ final class CompyBridge: @unchecked Sendable {
         } else {
             let fallbackResult = IOHIDDeviceOpen(device, IOOptionBits(kIOHIDOptionsTypeNone))
             opened = (fallbackResult == kIOReturnSuccess)
-            if seizeResult == kIOReturnNotPermitted || fallbackResult == kIOReturnNotPermitted {
+            if opened {
+                setupSuppressionEventTap()
+            }
+            if opened && isSuppressionTapActive {
+                // macOS Sequoia restricts kIOHIDOptionsTypeSeizeDevice on boot keyboards to root,
+                // so we capture exclusively via IOHIDDevice + HID-correlated CGEventTap suppression.
+                permissionError = nil
+            } else if seizeResult == kIOReturnNotPermitted || fallbackResult == kIOReturnNotPermitted {
                 permissionError = "Exclusive device seize denied (kIOReturnNotPermitted). Grant Input Monitoring in macOS System Settings -> Privacy & Security -> Input Monitoring, then restart."
             } else if seizeResult == kIOReturnExclusiveAccess {
                 permissionError = "Device is already exclusively seized by another process (kIOReturnExclusiveAccess). Close other HID capture apps or check Input Monitoring in System Settings -> Privacy & Security -> Input Monitoring."
+            } else if opened && !AXIsProcessTrusted() {
+                permissionError = "COMFY-5 connected, but Accessibility permission is needed to suppress Comfy keystrokes from leaking into apps."
             } else {
                 permissionError = String(
-                    format: "Failed to exclusively seize device (IOReturn 0x%08X). Grant Input Monitoring in macOS System Settings -> Privacy & Security -> Input Monitoring.",
+                    format: "Failed to exclusively seize device (IOReturn 0x%08X). Grant Input Monitoring & Accessibility in macOS System Settings -> Privacy & Security.",
                     UInt32(bitPattern: seizeResult)
                 )
             }
@@ -636,6 +775,30 @@ final class CompyBridge: @unchecked Sendable {
         let rawHex = hexParts.joined(separator: " ")
         let timestamp = Int64((Date().timeIntervalSince1970 * 1000.0).rounded())
 
+        // Update HID-correlated suppression keyCode set before emitting report
+        var nextCodes: Set<CGKeyCode> = []
+        if length >= 1 {
+            let modByte = report[0]
+            for (bit, code) in hidModifierBitToMacKeyCode {
+                if (modByte & bit) != 0 {
+                    nextCodes.insert(code)
+                }
+            }
+        }
+        let keyLimit = min(length, 8)
+        if keyLimit > 2 {
+            for i in 2..<keyLimit {
+                let usage = report[i]
+                if usage >= 0x04, let code = hidUsageToMacKeyCode[usage] {
+                    nextCodes.insert(code)
+                }
+            }
+        }
+        for prev in comfyActiveKeyCodes where !nextCodes.contains(prev) {
+            comfyRecentReleaseMs[prev] = timestamp + 80
+        }
+        comfyActiveKeyCodes = nextCodes
+
         writer.emit(HidReportEvent(bytes: bytes, rawHex: rawHex, timestamp: timestamp))
     }
 
@@ -691,6 +854,18 @@ final class CompyBridge: @unchecked Sendable {
     private func handleCommand(_ cmd: InboundCommand) {
         switch cmd.type {
         case "check_permissions":
+            emitPermissions()
+
+        case "request_permissions":
+            let pane = cmd.pane ?? "both"
+            if pane == "inputMonitoring" || pane == "both" {
+                _ = IOHIDRequestAccess(kIOHIDRequestTypeListenEvent)
+            }
+            if pane == "accessibility" || pane == "both" {
+                let key = "AXTrustedCheckOptionPrompt" as CFString
+                let opts = [key: kCFBooleanTrue!] as CFDictionary
+                _ = AXIsProcessTrustedWithOptions(opts)
+            }
             emitPermissions()
 
         case "focus_app":
@@ -875,7 +1050,20 @@ final class CompyBridge: @unchecked Sendable {
     }
 }
 
-// MARK: - C Callbacks for IOKit
+// MARK: - C Callbacks for IOKit & CoreGraphics
+
+private func suppressionEventTapCallback(
+    proxy: CGEventTapProxy,
+    type: CGEventType,
+    event: CGEvent,
+    userInfo: UnsafeMutableRawPointer?
+) -> Unmanaged<CGEvent>? {
+    guard let userInfo else {
+        return Unmanaged.passUnretained(event)
+    }
+    let bridge = Unmanaged<CompyBridge>.fromOpaque(userInfo).takeUnretainedValue()
+    return bridge.handleEventTap(type: type, event: event)
+}
 
 private func hidDeviceMatchingCallback(
     context: UnsafeMutableRawPointer?,

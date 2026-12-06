@@ -119,6 +119,16 @@ export interface PermissionStatus {
   message?: string;
 }
 
+export interface PermissionEnvironment {
+  hostAppName: string | null;
+  hostAppPath: string | null;
+  bunPath: string;
+  nativeBinaryPath: string;
+  recommendedTargetName: string;
+  recommendedTargetPath: string;
+  launchedViaApp: boolean;
+}
+
 export type NativeInboundEvent =
   | {
       type: "ready";
@@ -165,6 +175,7 @@ export type NativeInboundEvent =
 
 export type NativeOutboundCommand =
   | { type: "check_permissions" }
+  | { type: "request_permissions"; pane: "inputMonitoring" | "accessibility" | "both" }
   | { type: "send_hotkey"; id: string; key: string; modifiers: ModifierKey[] }
   | {
       type: "paste_text";
