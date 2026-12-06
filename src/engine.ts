@@ -579,10 +579,13 @@ export class CompyEngine {
         const current = this.getEffectiveLayerId();
         const idx = candidates.indexOf(current);
         const nextId = candidates[(idx + 1) % candidates.length]!;
-        this.setMode({ pinnedLayerId: nextId });
         const nextLayer = cfg.layers[nextId];
         if (nextLayer?.bundleId) {
+          // Focus the app and return to Auto mode so switching apps later always auto-switches layers
+          this.setMode({ pinnedLayerId: null });
           await this.bridge.focusApp(nextLayer.bundleId);
+        } else {
+          this.setMode({ pinnedLayerId: nextId });
         }
         return { ok: true, output: `Cycled to ${nextLayer?.name ?? nextId}` };
       }

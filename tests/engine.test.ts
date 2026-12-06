@@ -200,19 +200,20 @@ describe("CompyEngine", () => {
       action: { type: "switch_layer", mode: "cycle", cycleLayers: ["devin", "grokbot", "cursor"] },
     });
 
-    // First roll at t=1000 -> cycles to devin
+    // First roll at t=1000 -> focuses devin (Auto mode, not pinned)
     await engine.handleHidReport([0, 0, 0x20, 0, 0, 0, 0, 0], 1000);
     await engine.handleHidReport([0, 0, 0, 0, 0, 0, 0, 0], 1020);
-    expect(engine.getState().pinnedLayerId).toBe("devin");
+    bridge.emit({ type: "frontmost_app", bundleId: "com.exafunction.windsurf", name: "Devin" });
+    expect(engine.getEffectiveLayerId()).toBe("devin");
+    expect(engine.getState().pinnedLayerId).toBeNull();
 
     // Second roll at t=1100 (within 250ms cooldown) -> ignored
     await engine.handleHidReport([0, 0, 0x20, 0, 0, 0, 0, 0], 1100);
     await engine.handleHidReport([0, 0, 0, 0, 0, 0, 0, 0], 1120);
-    expect(engine.getState().pinnedLayerId).toBe("devin");
+    expect(bridge.calls.filter((c) => c.method === "focusApp")).toHaveLength(1);
 
     // Third roll at t=1300 (past cooldown) -> cycles to grokbot and focuses it
     await engine.handleHidReport([0, 0, 0x20, 0, 0, 0, 0, 0], 1300);
-    expect(engine.getState().pinnedLayerId).toBe("grokbot");
     expect(bridge.calls.filter((c) => c.method === "focusApp").map((c) => c.args[0])).toEqual([
       "com.exafunction.windsurf",
       "com.anysphere.sand",

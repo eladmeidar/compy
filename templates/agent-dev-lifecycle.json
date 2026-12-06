@@ -236,9 +236,9 @@
           "onRelease": null
         },
         "u0x04": {
-          "label": "Voice: Hold ⌘⇧Space",
+          "label": "Voice: Start (⌘I)",
           "sound": null,
-          "action": { "type": "hotkey", "key": "space", "modifiers": ["cmd", "shift"], "mode": "hold" },
+          "action": { "type": "hotkey", "key": "i", "modifiers": ["cmd"], "mode": "tap" },
           "onRelease": null
         },
         "u0x1a": {
@@ -247,8 +247,8 @@
           "action": {
             "type": "sequence",
             "steps": [
-              { "action": { "type": "hotkey", "key": "space", "modifiers": ["cmd", "shift"], "mode": "release" }, "delayMs": 0 },
-              { "action": { "type": "hotkey", "key": "enter", "modifiers": [] }, "delayMs": 800 }
+              { "action": { "type": "hotkey", "key": "i", "modifiers": ["cmd"], "mode": "tap" }, "delayMs": 0 },
+              { "action": { "type": "hotkey", "key": "enter", "modifiers": [] }, "delayMs": 750 }
             ]
           },
           "onRelease": null
